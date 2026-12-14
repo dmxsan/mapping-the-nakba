@@ -136,7 +136,7 @@ const visibleLayers = computed(() => {
 
 const getSourceName = (layer: MapLayer): string => {
   if (layer.id.includes('pom')) return 'POM'
-  if (layer.id.includes('carto')) return 'CARTO'
+  if (layer.id.includes('openfreemap')) return 'OpenFreeMap'
   if (layer.id.includes('esri')) return 'Esri'
   return ''
 }

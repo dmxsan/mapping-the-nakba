@@ -402,7 +402,7 @@ const addVillageLayers = () => {
     layout: {
       'text-field': ['get', 'point_count_abbreviated'],
       'text-size': 14,
-      'text-font': ['Open Sans Bold'],
+      'text-font': ['Noto Sans Bold'],
       'text-allow-overlap': true,
       'text-ignore-placement': true
     },
@@ -779,6 +779,65 @@ const swapHistoricalTiles = (year: number) => {
   }
 }
 
+const configurePalestineLabels = () => {
+  if (!map) return
+
+  const excludedNames = ['Israel', 'Palestine', 'Palestinian Territories', 'State of Palestine']
+  const excludeExpr: maplibregl.ExpressionSpecification = [
+    'all',
+    ['!', ['in', ['coalesce', ['get', 'name_en'], ''], ['literal', excludedNames]]],
+    ['!', ['in', ['coalesce', ['get', 'name:latin'], ''], ['literal', excludedNames]]],
+    ['!', ['in', ['coalesce', ['get', 'name'], ''], ['literal', excludedNames]]]
+  ]
+
+  for (const layerId of ['label_country_1', 'label_country_2', 'label_country_3']) {
+    if (!map.getLayer(layerId)) continue
+    const existing = map.getFilter(layerId) as maplibregl.ExpressionSpecification | undefined
+    map.setFilter(layerId, (existing ? ['all', existing, excludeExpr] : excludeExpr) as maplibregl.FilterSpecification)
+  }
+
+  if (!map.getSource('palestine-country-label')) {
+    map.addSource('palestine-country-label', {
+      type: 'geojson',
+      data: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: {
+              type: 'Point',
+              coordinates: [34.95, 31.6]
+            },
+            properties: {
+              label: 'Palestine\nفلسطين'
+            }
+          }
+        ]
+      }
+    })
+
+    map.addLayer({
+      id: 'palestine-country-label',
+      type: 'symbol',
+      source: 'palestine-country-label',
+      minzoom: 2,
+      maxzoom: 9,
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 3, 10, 7, 17],
+        'text-allow-overlap': true
+      },
+      paint: {
+        'text-color': '#000000',
+        'text-halo-blur': 1,
+        'text-halo-color': '#ffffff',
+        'text-halo-width': 1.5
+      }
+    })
+  }
+}
+
 onMounted(() => {
   // Load async data
   store.loadVillages()
@@ -788,25 +847,7 @@ onMounted(() => {
 
   map = new maplibregl.Map({
     container: mapContainer.value,
-    style: {
-      version: 8,
-      glyphs: 'https://fonts.openmaptiles.org/{fontstack}/{range}.pbf',
-      sources: {
-        'carto-light': {
-          type: 'raster',
-          tiles: ['https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png'],
-          tileSize: 256,
-          attribution: '© CARTO © OpenStreetMap contributors'
-        }
-      },
-      layers: [
-        {
-          id: 'carto-light',
-          type: 'raster',
-          source: 'carto-light'
-        }
-      ]
-    },
+    style: 'https://tiles.openfreemap.org/styles/positron',
     center: props.initialCenter,
     zoom: props.initialZoom
   })
@@ -815,6 +856,7 @@ onMounted(() => {
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
 
   map.on('load', () => {
+    try { configurePalestineLabels() } catch (e) { console.warn('Palestine label setup failed:', e) }
     try { addRasterLayers() } catch (e) { console.warn('Raster layer setup failed:', e) }
 
     map!.addSource('palestine-border', {
