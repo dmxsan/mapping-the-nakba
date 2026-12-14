@@ -21,6 +21,7 @@
         <TimelineSlider 
           ref="timelineSliderRef"
           :events="timelineEvents" 
+          :active-event-id="selectedEvent?.event_id"
           @change="onTimelineChange"
           class="timeline-section"
         />
@@ -103,9 +104,9 @@
               <span class="legend-marker settlement"></span>
               <span>Evacuated Settlements</span>
             </div>
-            <div class="legend-item">
-              <span class="legend-marker event"></span>
-              <span>Historical Events</span>
+            <div v-if="historicalEventsLayer?.visible || selectedEvent" class="legend-item">
+              <span class="legend-marker event" :class="{ 'selected-event': !historicalEventsLayer?.visible }"></span>
+              <span>{{ historicalEventsLayer?.visible ? 'Historical Events' : 'Selected Event' }}</span>
             </div>
             <div class="legend-item">
               <span class="legend-marker region"></span>
@@ -123,7 +124,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import TimelineSlider from './TimelineSlider.vue'
@@ -221,7 +222,7 @@ const timelineEvents = ref<TimelineEvent[]>(events.map(e => ({
   sources: e.sources
 })))
 
-const selectedEvent = ref<TimelineEvent | null>(timelineEvents.value[0] ?? null)
+const selectedEvent = ref<TimelineEvent | null>(null)
 
 interface HistoricalLayerMeta {
   url: string
@@ -264,6 +265,7 @@ const POM_LAYERS: Record<number, HistoricalLayerMeta> = {
 
 const POM_YEARS = Object.keys(POM_LAYERS).map(Number).sort((a, b) => a - b)
 const DEFAULT_POM_YEAR = 1945
+const HISTORICAL_EVENTS_LAYER = 'historical-events'
 
 const mapLayers = ref<MapLayer[]>([
   {
@@ -331,8 +333,18 @@ const mapLayers = ref<MapLayer[]>([
     url: '/data/layers/refugee-camps.geojson',
     visible: false,
     opacity: 95
+  },
+  {
+    id: HISTORICAL_EVENTS_LAYER,
+    name: 'Historical Events',
+    year: '1947–Present',
+    url: '',
+    visible: false,
+    opacity: 100
   }
 ])
+
+const historicalEventsLayer = computed(() => mapLayers.value.find(layer => layer.id === HISTORICAL_EVENTS_LAYER))
 
 const MARKER_SIZES = {
   city: { w: 12, h: 12 },
@@ -357,7 +369,11 @@ const formatEventDate = (event: TimelineEvent): string => {
   return event.start_date
 }
 
-const updateMarkerHighlight = (activeEventId: string) => {
+const updateEventMarkers = () => {
+  const activeEventId = selectedEvent.value?.event_id
+  const layer = historicalEventsLayer.value
+  const opacity = layer?.visible ? layer.opacity / 100 : 0
+
   markersRef.events.forEach((marker, eventId) => {
     const el = marker.getElement()
     if (!el) return
@@ -366,6 +382,8 @@ const updateMarkerHighlight = (activeEventId: string) => {
     if (!svg) return
 
     const isSelected = eventId === activeEventId
+    el.style.display = isSelected || opacity > 0 ? '' : 'none'
+    el.style.opacity = isSelected ? '1' : String(opacity)
     const scale = getMarkerScale(currentZoom)
 
     if (isSelected) {
@@ -416,13 +434,7 @@ const updateAllMarkerSizes = () => {
     updateSvg(marker.getElement() as HTMLDivElement, MARKER_SIZES.city)
   })
 
-  if (selectedEvent.value) {
-    updateMarkerHighlight(selectedEvent.value.event_id)
-  } else {
-    markersRef.events.forEach((marker) => {
-      updateSvg(marker.getElement() as HTMLDivElement, MARKER_SIZES.event)
-    })
-  }
+  updateEventMarkers()
 }
 
 const markersRef = {
@@ -485,7 +497,7 @@ const clearEventRegion = () => {
 const clearSelectedEvent = () => {
   selectedEvent.value = null
   clearEventRegion()
-  updateMarkerHighlight('')
+  updateEventMarkers()
 }
 
 const SITE_TYPE_LABELS: Record<string, string> = {
@@ -779,36 +791,42 @@ const fitMapToRegions = (eventId: string) => {
 const onTimelineChange = (event: TimelineEvent) => {
   selectedEvent.value = event
   timelineSliderRef.value?.syncIndex(event.event_id)
+  updateEventMarkers()
   
   if (map && event.coordinates) {
     fitMapToRegions(event.event_id)
-    updateMarkerHighlight(event.event_id)
     showEventRegion(event.event_id)
   }
 }
 
 const EAST_JERUSALEM_ZONE = 'Israeli Declared East Jerusalem'
 
-const VECTOR_OVERLAY_LAYERS: Record<string, Array<{ id: string; prop: 'fill-opacity' | 'line-opacity' | 'circle-opacity'; scale?: number }>> = {
+const VECTOR_OVERLAY_LAYERS: Record<string, Array<{ id: string; prop: 'fill-opacity' | 'line-opacity' | 'circle-opacity' | 'text-opacity'; scale?: number }>> = {
   'oslo-areas': [
     { id: 'oslo-areas-fill', prop: 'fill-opacity' },
-    { id: 'oslo-areas-outline', prop: 'line-opacity', scale: 0.7 }
+    { id: 'oslo-areas-outline', prop: 'line-opacity', scale: 0.7 },
+    { id: 'oslo-areas-label', prop: 'text-opacity' }
   ],
   'east-jerusalem-boundary': [
-    { id: 'east-jerusalem-boundary-line', prop: 'line-opacity' }
+    { id: 'east-jerusalem-boundary-line', prop: 'line-opacity' },
+    { id: 'east-jerusalem-boundary-label', prop: 'text-opacity' }
   ],
   'separation-wall': [
-    { id: 'separation-wall-line', prop: 'line-opacity' }
+    { id: 'separation-wall-line', prop: 'line-opacity' },
+    { id: 'separation-wall-label', prop: 'text-opacity' }
   ],
   'green-line': [
-    { id: 'green-line-line', prop: 'line-opacity' }
+    { id: 'green-line-line', prop: 'line-opacity' },
+    { id: 'green-line-label', prop: 'text-opacity' }
   ],
   'un-partition-1947': [
     { id: 'un-partition-1947-fill', prop: 'fill-opacity' },
-    { id: 'un-partition-1947-outline', prop: 'line-opacity', scale: 0.8 }
+    { id: 'un-partition-1947-outline', prop: 'line-opacity', scale: 0.8 },
+    { id: 'un-partition-1947-label', prop: 'text-opacity' }
   ],
   'refugee-camps': [
-    { id: 'refugee-camps-circle', prop: 'circle-opacity' }
+    { id: 'refugee-camps-circle', prop: 'circle-opacity' },
+    { id: 'refugee-camps-label', prop: 'text-opacity' }
   ]
 }
 
@@ -816,6 +834,10 @@ const onLayerToggle = (layer: MapLayer) => {
   const layerIndex = mapLayers.value.findIndex(l => l.id === layer.id)
   if (layerIndex !== -1) {
     mapLayers.value[layerIndex].visible = layer.visible
+    if (layer.id === HISTORICAL_EVENTS_LAYER) {
+      updateEventMarkers()
+      return
+    }
     if (map) {
       const visibility = layer.visible ? 'visible' : 'none'
       const subLayers = VECTOR_OVERLAY_LAYERS[layer.id]?.map(s => s.id) ?? [layer.id]
@@ -832,10 +854,46 @@ const onLayerToggle = (layer: MapLayer) => {
   }
 }
 
+const addOverlayLabels = (map: maplibregl.Map) => {
+  map.addSource('overlay-labels', { type: 'geojson', data: '/data/layers/overlay-labels.geojson' })
+
+  for (const layer of mapLayers.value) {
+    const label = VECTOR_OVERLAY_LAYERS[layer.id]?.find(config => config.prop === 'text-opacity')
+    if (!label) continue
+
+    const isCamp = layer.id === 'refugee-camps'
+    map.addLayer({
+      id: label.id,
+      type: 'symbol',
+      source: isCamp ? 'refugee-camps' : 'overlay-labels',
+      filter: isCamp ? undefined : ['==', ['get', 'layer'], layer.id],
+      minzoom: isCamp ? 10 : 0,
+      layout: {
+        visibility: layer.visible ? 'visible' : 'none',
+        'text-field': ['get', 'name'],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 13,
+        'text-anchor': isCamp ? 'top' : 'center',
+        'text-offset': [0, isCamp ? 0.8 : 0]
+      },
+      paint: {
+        'text-color': '#262626',
+        'text-halo-color': '#ffffff',
+        'text-halo-width': 1.5,
+        'text-opacity': layer.opacity / 100
+      }
+    })
+  }
+}
+
 const onOpacityChange = (layer: MapLayer) => {
   const layerIndex = mapLayers.value.findIndex(l => l.id === layer.id)
   if (layerIndex !== -1) {
     mapLayers.value[layerIndex].opacity = layer.opacity
+    if (layer.id === HISTORICAL_EVENTS_LAYER) {
+      updateEventMarkers()
+      return
+    }
     if (map) {
       const subConfigs = VECTOR_OVERLAY_LAYERS[layer.id]
       if (subConfigs) {
@@ -959,6 +1017,7 @@ const addMarkers = () => {
       markersRef.events.set(event.event_id, marker)
     }
   })
+  updateEventMarkers()
 }
 
 const addRasterLayers = () => {
@@ -1324,6 +1383,7 @@ onMounted(() => {
     map!.on('mouseleave', 'refugee-camps-circle', () => { if (map) map.getCanvas().style.cursor = '' })
 
     addVillageLayers()
+    addOverlayLabels(map!)
 
     map!.on('click', 'village-cluster-circle', async (e) => {
       const feature = e.features?.[0]
@@ -1374,6 +1434,7 @@ onMounted(() => {
     await dataReady
 
     if (selectedEvent.value) onTimelineChange(selectedEvent.value)
+    else if (timelineEvents.value[0]) fitMapToRegions(timelineEvents.value[0].event_id)
   })
 
   map.on('zoomend', () => {
@@ -1724,6 +1785,10 @@ onUnmounted(() => {
 
 .legend-marker.event {
   background: #1976D2;
+}
+
+.legend-marker.event.selected-event {
+  background: #FF6D00;
 }
 
 .legend-marker.region {

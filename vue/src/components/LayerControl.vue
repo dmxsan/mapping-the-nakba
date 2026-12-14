@@ -2,114 +2,65 @@
   <div class="layer-control-container">
     <div class="layer-header">
       <h3>Map Layers</h3>
-      <span class="layer-count">{{ visibleLayers }} of {{ layers.length }}</span>
+      <span class="layer-count">{{ visibleLayers }} of {{ layers.length }} active</span>
     </div>
 
-    <div class="layers-list">
-      <div
-        v-for="layer in layers"
-        :key="layer.id"
-        class="layer-item"
-        :class="{ active: layer.visible }"
-      >
-        <label class="layer-toggle">
-          <input
-            type="checkbox"
-            :checked="layer.visible"
-            @change="toggleLayer(layer)"
-            :aria-label="layer.name"
-            :aria-checked="layer.visible"
-            tabindex="0"
-            @keydown.space.prevent="toggleLayer(layer)"
-          />
-          <span class="checkmark"></span>
-        </label>
-
-        <div class="layer-info">
-          <div class="layer-name">{{ layer.name }}</div>
-          <div class="layer-meta">
-            <span class="layer-year">{{ layer.selectedYear || layer.year }}</span>
-            <span class="layer-source" v-if="getSourceName(layer)">
-              {{ getSourceName(layer) }}
-            </span>
-          </div>
+    <section v-for="group in layerGroups" :key="group.name" class="layer-group">
+      <h4>{{ group.name }}</h4>
+      <div v-for="layer in group.layers" :key="layer.id" class="layer-item">
+        <div class="layer-row" :class="{ active: layer.visible }">
+          <label class="layer-toggle">
+            <input type="checkbox" :checked="layer.visible" @change="toggleLayer(layer)" />
+            <span>{{ layer.name }}<small v-if="layer.selectedYear"> · {{ layer.selectedYear }}</small></span>
+          </label>
+          <button
+            type="button"
+            class="layer-options"
+            :aria-label="`${layer.name} options`"
+            :aria-expanded="expandedLayerId === layer.id"
+            :aria-controls="`layer-options-${layer.id}`"
+            @click="expandedLayerId = expandedLayerId === layer.id ? null : layer.id"
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="m4 6 4 4 4-4" />
+            </svg>
+          </button>
         </div>
 
-        <div v-if="layer.visible" class="layer-controls">
-          <div v-if="isHistorical && layer.years" class="year-control">
-            <div class="control-header">
-              <span>Year</span>
-            </div>
-            <div class="year-segmented">
-              <button
-                v-for="y in layer.years"
-                :key="y"
-                class="year-segment"
-                :class="{ selected: layer.selectedYear === y }"
-                @click="selectYear(layer, y)"
-              >{{ y }}</button>
-            </div>
-          </div>
-
-          <div class="opacity-control">
-            <div class="control-header">
-              <span>Opacity</span>
-              <span class="control-value">{{ layer.opacity }}%</span>
-            </div>
-            <input
-              type="range"
-              min="0"
-              max="100"
-              v-model="layer.opacity"
-              @input="updateOpacity(layer)"
-              class="opacity-slider"
-            />
-          </div>
+        <div v-show="expandedLayerId === layer.id" :id="`layer-options-${layer.id}`" class="layer-controls">
+          <p v-if="!layer.years || getSourceName(layer)" class="layer-meta">
+            <span v-if="!layer.years">{{ layer.year }}</span>
+            <span v-if="!layer.years && getSourceName(layer)"> · </span>{{ getSourceName(layer) }}
+          </p>
+          <label v-if="layer.years" class="layer-setting">
+            <span>Map year</span>
+            <select :value="layer.selectedYear" @change="selectYear(layer, Number(($event.target as HTMLSelectElement).value))">
+              <option v-for="year in layer.years" :key="year" :value="year">{{ year }}</option>
+            </select>
+          </label>
+          <label class="layer-setting">
+            <span>Opacity <output>{{ layer.opacity }}%</output></span>
+            <input v-model.number="layer.opacity" type="range" min="0" max="100" @input="updateOpacity(layer)" />
+          </label>
         </div>
       </div>
-    </div>
+    </section>
 
     <div class="layer-actions">
-      <button class="action-btn" @click="showAllLayers">
-        Show All
-      </button>
-      <button class="action-btn" @click="hideAllLayers">
-        Hide All
-      </button>
-      <button class="action-btn" @click="resetLayers">
-        Reset
-      </button>
+      <button type="button" @click="showAllLayers">Show all</button>
+      <button type="button" @click="hideAllLayers">Hide all</button>
+      <button type="button" @click="resetLayers">Reset</button>
     </div>
 
-    <div class="source-info">
-      <h4>Historical Maps</h4>
+    <details class="source-info">
+      <summary>Layer sources</summary>
       <ul>
-        <li>
-          <a href="https://palopenmaps.org" target="_blank" rel="noopener">
-            Palestine Open Maps
-          </a>
-          - 1870s-1950s
-        </li>
+        <li><a href="https://palopenmaps.org" target="_blank" rel="noopener">Palestine Open Maps</a></li>
+        <li><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap Positron</a></li>
+        <li><a href="https://www.esri.com" target="_blank" rel="noopener">Esri World Imagery</a></li>
+        <li><a href="https://data.humdata.org/organization/ocha-opt" target="_blank" rel="noopener">UN OCHA OPT (Oslo &amp; Barrier)</a></li>
       </ul>
-      <h4>Tile Sources</h4>
-      <ul>
-        <li>
-          <a href="https://openfreemap.org" target="_blank" rel="noopener">
-            OpenFreeMap Positron
-          </a>
-        </li>
-        <li>
-          <a href="https://www.esri.com" target="_blank" rel="noopener">
-            Esri World Imagery
-          </a>
-        </li>
-        <li>
-          <a href="https://data.humdata.org/organization/ocha-opt" target="_blank" rel="noopener">
-            UN OCHA OPT (Oslo &amp; Barrier)
-          </a>
-        </li>
-      </ul>
-    </div>
+    </details>
   </div>
 </template>
 
@@ -139,7 +90,20 @@ const emit = defineEmits<{
 }>()
 
 const defaultLayers = ref<MapLayer[]>(JSON.parse(JSON.stringify(props.layers)))
-const isHistorical = computed(() => props.layers.some(l => l.id === 'pom-historical'))
+const expandedLayerId = ref<string | null>(null)
+
+const layerGroups = computed(() => {
+  const byId = new Map(props.layers.map(layer => [layer.id, layer]))
+  const groups = [
+    { name: 'Events & places', ids: ['historical-events', 'refugee-camps'] },
+    { name: 'Boundaries', ids: ['un-partition-1947', 'green-line', 'east-jerusalem-boundary', 'oslo-areas', 'separation-wall'] },
+    { name: 'Imagery', ids: ['pom-historical', 'esri-satellite'] }
+  ]
+  return groups.map(group => ({
+    name: group.name,
+    layers: group.ids.map(id => byId.get(id)).filter((layer): layer is MapLayer => layer !== undefined)
+  }))
+})
 
 const visibleLayers = computed(() => {
   return props.layers.filter(l => l.visible).length
@@ -208,284 +172,173 @@ const resetLayers = () => {
 <style scoped>
 .layer-control-container {
   background: white;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
+  padding: 12px 16px;
   font-family: system-ui, -apple-system, sans-serif;
+  color: #262626;
 }
 
 .layer-header {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
+  gap: 8px;
 }
 
 .layer-header h3 {
   margin: 0;
   font-size: 0.95rem;
   font-weight: 600;
-  color: #1a1a1a;
 }
 
-.layer-count {
-  font-size: 0.75rem;
-  color: #888;
-  background: #f5f5f5;
-  padding: 3px 10px;
-  border-radius: 20px;
-  font-weight: 500;
+.layer-count,
+.layer-meta,
+.layer-toggle small {
+  color: #57616c;
+  font-size: 0.72rem;
 }
 
-.layers-list {
-  flex: 1;
-  overflow-y: auto;
+.layer-toggle small {
+  white-space: nowrap;
 }
 
-.layer-item {
-  padding: 14px;
-  border: 1px solid #e8e8e8;
-  border-radius: 10px;
-  margin-bottom: 10px;
-  transition: all 0.2s ease;
+.layer-group {
+  margin-top: 10px;
 }
 
-.layer-item:hover {
-  border-color: #1976D2;
-  box-shadow: 0 2px 8px rgba(25, 118, 210, 0.08);
+.layer-group h4 {
+  margin: 0 0 2px;
+  color: #57616c;
+  font-size: 0.72rem;
+  font-weight: 600;
 }
 
-.layer-item.active {
-  background: #f8f9fa;
-  border-color: #1976D2;
+.layer-row {
+  display: flex;
+  align-items: stretch;
+  min-height: 34px;
+  border-radius: 5px;
+}
+
+.layer-row:hover,
+.layer-row.active {
+  background: #f1f6fb;
 }
 
 .layer-toggle {
   display: flex;
   align-items: center;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px 6px;
+  font-size: 0.8rem;
+  line-height: 1.25;
   cursor: pointer;
-  margin-bottom: 8px;
 }
 
 .layer-toggle input {
-  display: none;
-}
-
-.checkmark {
-  width: 18px;
-  height: 18px;
-  border: 2px solid #ccc;
-  border-radius: 4px;
-  margin-right: 10px;
-  position: relative;
-  transition: all 0.2s ease;
   flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #1976d2;
 }
 
-.layer-toggle input:checked + .checkmark {
-  background: #1976D2;
-  border-color: #1976D2;
+.layer-options,
+.layer-actions button {
+  color: #374151;
+  background: white;
+  cursor: pointer;
 }
 
-.layer-toggle input:checked + .checkmark::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 5px;
-  width: 5px;
-  height: 9px;
-  border: solid white;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
+.layer-options {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
 }
 
-.layer-info {
-  margin-bottom: 4px;
+.layer-options:hover,
+.layer-options[aria-expanded='true'] {
+  background: #e2edf8;
 }
 
-.layer-name {
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 4px;
-  font-size: 0.9rem;
-}
-
-.layer-meta {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.layer-year {
-  font-size: 0.7rem;
-  color: #1976D2;
-  background: #E3F2FD;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-weight: 500;
-}
-
-.layer-source {
-  font-size: 0.75rem;
-  color: #999;
+.layer-options[aria-expanded='true'] svg {
+  transform: rotate(180deg);
 }
 
 .layer-controls {
-  margin-top: 8px;
+  margin: 2px 0 4px 28px;
+  padding: 5px 8px;
+  border-left: 2px solid #d7e4f1;
 }
 
-.control-header {
+.layer-meta {
+  margin: 0 0 3px;
+}
+
+.layer-setting {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  margin-bottom: 6px;
-  font-size: 0.8rem;
-  color: #666;
-}
-
-.control-value {
-  font-weight: 600;
-  color: #1976D2;
+  gap: 8px;
+  min-height: 27px;
   font-size: 0.75rem;
 }
 
-.year-control {
-  margin-bottom: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px dashed #e8e8e8;
+.layer-setting > span {
+  white-space: nowrap;
 }
 
-.year-segmented {
-  display: flex;
-  border: 1px solid #d0d0d0;
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.year-segment {
-  flex: 1;
-  padding: 5px 0;
-  text-align: center;
-  border: none;
-  background: white;
-  color: #666;
-  font-size: 0.75rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  border-right: 1px solid #e0e0e0;
-  font-family: inherit;
-}
-
-.year-segment:last-child {
-  border-right: none;
-}
-
-.year-segment:hover {
-  background: #E3F2FD;
-  color: #1976D2;
-}
-
-.year-segment.selected {
-  background: #1976D2;
-  color: white;
-}
-
-.opacity-control {
-  padding-top: 0;
-}
-
-.opacity-slider {
-  width: 100%;
-  height: 4px;
-  background: #e8e8e8;
-  border-radius: 2px;
-  outline: none;
-  -webkit-appearance: none;
-}
-
-.opacity-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  background: #1976D2;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: transform 0.2s ease;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
-}
-
-.opacity-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
+.layer-setting input {
+  width: 45%;
+  accent-color: #1976d2;
 }
 
 .layer-actions {
   display: flex;
-  gap: 8px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid #e8e8e8;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
 }
 
-.action-btn {
-  flex: 1;
-  padding: 8px 10px;
-  border: 1px solid #e0e0e0;
-  background: white;
-  border-radius: 6px;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: #666;
-  cursor: pointer;
-  transition: all 0.2s ease;
+.layer-actions button {
+  border: 1px solid #d7dce2;
+  border-radius: 5px;
+  padding: 4px 8px;
+  font-size: 0.75rem;
 }
 
-.action-btn:hover {
-  background: #f5f5f5;
-  border-color: #1976D2;
-  color: #1976D2;
+.layer-actions button:hover {
+  background: #f1f6fb;
 }
 
 .source-info {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid #e8e8e8;
+  margin-top: 8px;
+  color: #57616c;
+  font-size: 0.75rem;
 }
 
-.source-info h4 {
-  margin: 0 0 6px 0;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #888;
-  font-weight: 600;
+.source-info summary {
+  cursor: pointer;
 }
 
 .source-info ul {
-  margin: 0 0 10px 0;
-  padding: 0;
-  list-style: none;
-}
-
-.source-info li {
-  margin-bottom: 4px;
-  font-size: 0.8rem;
-  color: #666;
+  margin: 4px 0 0;
+  padding-left: 16px;
 }
 
 .source-info a {
-  color: #1976D2;
-  text-decoration: none;
-  transition: color 0.2s ease;
-}
-
-.source-info a:hover {
-  color: #1565C0;
+  color: #1565c0;
   text-decoration: underline;
 }
 
 @media (max-width: 768px) {
   .layer-control-container {
-    padding: 6px 8px;
+    padding: 8px 12px;
   }
 }
 </style>

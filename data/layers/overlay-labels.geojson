@@ -1,0 +1,17 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"layer":"oslo-areas","name":"Area B"},"geometry":{"type":"Point","coordinates":[35.044796540106184,31.612094023000115]}},
+{"type":"Feature","properties":{"layer":"oslo-areas","name":"Nature Reserve"},"geometry":{"type":"Point","coordinates":[35.27681661897776,31.5621918658915]}},
+{"type":"Feature","properties":{"layer":"oslo-areas","name":"Area C"},"geometry":{"type":"Point","coordinates":[35.34232011255107,31.996386293805227]}},
+{"type":"Feature","properties":{"layer":"east-jerusalem-boundary","name":"East Jerusalem (1967)"},"geometry":{"type":"Point","coordinates":[35.23543407490947,31.815622993349358]}},
+{"type":"Feature","properties":{"layer":"oslo-areas","name":"East Jerusalem (1967)"},"geometry":{"type":"Point","coordinates":[35.23543407490947,31.815622993349358]}},
+{"type":"Feature","properties":{"layer":"oslo-areas","name":"No Man's Land"},"geometry":{"type":"Point","coordinates":[34.98172818798735,31.848401752544284]}},
+{"type":"Feature","properties":{"layer":"oslo-areas","name":"H1"},"geometry":{"type":"Point","coordinates":[35.087143835316944,31.5166618318717]}},
+{"type":"Feature","properties":{"layer":"oslo-areas","name":"H2"},"geometry":{"type":"Point","coordinates":[35.115532135585866,31.519931999311293]}},
+{"type":"Feature","properties":{"layer":"oslo-areas","name":"Area A"},"geometry":{"type":"Point","coordinates":[35.326714842809864,32.33505666668481]}},
+{"type":"Feature","properties":{"layer":"un-partition-1947","name":"Arab State"},"geometry":{"type":"Point","coordinates":[35.24104726638109,32.11565673311409]}},
+{"type":"Feature","properties":{"layer":"un-partition-1947","name":"Jewish State"},"geometry":{"type":"Point","coordinates":[35.04056629148202,30.980930009895616]}},
+{"type":"Feature","properties":{"layer":"un-partition-1947","name":"International State"},"geometry":{"type":"Point","coordinates":[35.21146241276343,31.763219593849268]}},
+{"type":"Feature","properties":{"layer":"green-line","name":"West Bank Armistice Line (1949)"},"geometry":{"type":"Point","coordinates":[34.99573294541745,31.9753151032497]}},
+{"type":"Feature","properties":{"layer":"green-line","name":"Gaza Strip Armistice Line (1949)"},"geometry":{"type":"Point","coordinates":[34.276410931540745,31.372043389801195]}},
+{"type":"Feature","properties":{"layer":"separation-wall","name":"Separation Wall"},"geometry":{"type":"Point","coordinates":[35.278245742814676,32.51374655565893]}}
+]}

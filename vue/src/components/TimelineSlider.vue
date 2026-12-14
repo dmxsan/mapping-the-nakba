@@ -119,6 +119,7 @@ interface TimelineEvent {
 interface Props {
   events: TimelineEvent[]
   initialIndex?: number
+  activeEventId?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -217,6 +218,7 @@ const handlePlayClick = () => {
   } else {
     if (props.events.length < 2) return
     if (atEnd.value) selectEvent(0)
+    else if (!props.activeEventId) selectEvent(selectedIndex.value)
     playTimeline()
   }
 }
