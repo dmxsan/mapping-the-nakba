@@ -5,7 +5,7 @@
       <span class="timeline-period">1947 - Present</span>
     </div>
 
-    <div class="timeline-track">
+    <div ref="scrollRef" class="timeline-track">
       <div 
         ref="trackRef"
         class="timeline-range"
@@ -17,27 +17,20 @@
           class="event-marker"
           :class="{
             active: selectedIndex === index,
-            above: index % 2 === 0,
-            'edge-left': index <= 1,
-            'edge-right': index >= events.length - 2
+            above: index % 2 === 0
           }"
           :style="{ left: `${getEventPosition(index)}%` }"
           @click.stop="clickEvent(index)"
-          @mouseenter="hoveredEvent = index"
-          @mouseleave="hoveredEvent = null"
           role="button"
           :aria-label="`${event.title}, ${formatYear(event.start_date)}`"
+          :aria-current="selectedIndex === index ? 'step' : undefined"
+          :title="`${event.title} · ${formatDate(event)}`"
           tabindex="0"
           @keydown.enter="clickEvent(index)"
           @keydown.space.prevent="clickEvent(index)"
         >
           <div class="event-point"></div>
           <div class="event-label">{{ formatYear(event.start_date) }}</div>
-          
-          <div v-if="hoveredEvent === index" class="event-tooltip">
-            <strong>{{ event.title }}</strong>
-            <span>{{ formatDate(event) }}</span>
-          </div>
         </div>
         
         <div 
@@ -69,6 +62,7 @@
       <button 
         class="control-btn play-btn"
         @click="handlePlayClick"
+        :disabled="events.length < 2"
         :aria-label="playButtonLabel"
       >
         <svg v-if="playButtonIcon === 'play'" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
@@ -87,7 +81,7 @@
       <button 
         class="control-btn"
         @click="nextEvent"
-        :disabled="selectedIndex === events.length - 1"
+        :disabled="selectedIndex >= events.length - 1"
         aria-label="Next event"
       >
         <span class="btn-label">Next</span>
@@ -100,7 +94,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onUnmounted } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 
 interface Source {
   name: string
@@ -136,22 +130,23 @@ const emit = defineEmits<{
 }>()
 
 const selectedIndex = ref(props.initialIndex)
-const hoveredEvent = ref<number | null>(null)
+const scrollRef = ref<HTMLElement | null>(null)
+const trackRef = ref<HTMLElement | null>(null)
 const isPlaying = ref(false)
-const hasCompleted = ref(false)
 const playInterval = ref<number | null>(null)
 
 const selectedEvent = computed(() => props.events[selectedIndex.value])
+const atEnd = computed(() => selectedIndex.value >= props.events.length - 1)
 
 const playButtonIcon = computed(() => {
   if (isPlaying.value) return 'pause'
-  if (hasCompleted.value) return 'replay'
+  if (atEnd.value) return 'replay'
   return 'play'
 })
 
 const playButtonLabel = computed(() => {
   if (isPlaying.value) return 'Pause'
-  if (hasCompleted.value) return 'Replay'
+  if (atEnd.value) return 'Replay'
   return 'Play'
 })
 
@@ -159,6 +154,19 @@ const getEventPosition = (index: number): number => {
   if (props.events.length <= 1) return 0
   return (index / (props.events.length - 1)) * 100
 }
+
+watch(selectedIndex, index => {
+  const scroller = scrollRef.value
+  const track = trackRef.value
+  if (!scroller || !track) return
+
+  const viewport = scroller.getBoundingClientRect()
+  const range = track.getBoundingClientRect()
+  const markerX = range.left - viewport.left + range.width * getEventPosition(index) / 100
+  if (markerX < 20 || markerX > scroller.clientWidth - 20) {
+    scroller.scrollLeft += markerX - scroller.clientWidth / 2
+  }
+}, { flush: 'post' })
 
 const formatYear = (dateString: string): string => {
   return dateString.split('-')[0]
@@ -173,7 +181,6 @@ const formatDate = (event: TimelineEvent): string => {
 
 const selectEvent = (index: number) => {
   selectedIndex.value = index
-  hasCompleted.value = false
   emit('change', props.events[index])
 }
 
@@ -194,43 +201,37 @@ const onTrackClick = (event: MouseEvent) => {
 
 const previousEvent = () => {
   if (selectedIndex.value > 0) {
-    selectEvent(selectedIndex.value - 1)
+    clickEvent(selectedIndex.value - 1)
   }
 }
 
 const nextEvent = () => {
-  if (selectedIndex.value < props.events.length - 1) {
-    selectEvent(selectedIndex.value + 1)
+  if (!atEnd.value) {
+    clickEvent(selectedIndex.value + 1)
   }
 }
 
 const handlePlayClick = () => {
   if (isPlaying.value) {
     pauseTimeline()
-  } else if (hasCompleted.value) {
-    selectEvent(0)
-    playTimeline()
   } else {
+    if (props.events.length < 2) return
+    if (atEnd.value) selectEvent(0)
     playTimeline()
   }
 }
 
 const playTimeline = () => {
   isPlaying.value = true
-  hasCompleted.value = false
   playInterval.value = window.setInterval(() => {
-    if (selectedIndex.value < props.events.length - 1) {
-      nextEvent()
-    } else {
-      pauseTimeline()
-      hasCompleted.value = true
-    }
+    selectEvent(selectedIndex.value + 1)
+    if (atEnd.value) pauseTimeline()
   }, 4000)
 }
 
 const pauseTimeline = () => {
   isPlaying.value = false
-  if (playInterval.value) {
+  if (playInterval.value !== null) {
     clearInterval(playInterval.value)
     playInterval.value = null
   }
@@ -244,8 +245,8 @@ defineExpose({
   syncIndex(eventId: string) {
     const idx = props.events.findIndex(e => e.event_id === eventId)
     if (idx !== -1 && idx !== selectedIndex.value) {
+      pauseTimeline()
       selectedIndex.value = idx
-      hasCompleted.value = false
     }
   }
 })
@@ -321,6 +322,12 @@ defineExpose({
   z-index: 10;
 }
 
+.event-marker::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
 .event-point {
   width: 12px;
   height: 12px;
@@ -383,43 +390,6 @@ defineExpose({
 .event-marker.active .event-label::before {
   background: #1976D2;
   width: 2px;
-}
-
-.event-tooltip {
-  position: absolute;
-  bottom: 36px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #1a1a1a;
-  color: white;
-  padding: 10px 14px;
-  border-radius: 8px;
-  font-size: 0.8rem;
-  white-space: nowrap;
-  z-index: 100;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-  pointer-events: none;
-}
-
-.event-tooltip::after {
-  content: '';
-  position: absolute;
-  bottom: -6px;
-  left: 50%;
-  transform: translateX(-50%);
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-top: 6px solid #1a1a1a;
-}
-
-.event-tooltip strong {
-  display: block;
-  margin-bottom: 2px;
-}
-
-.event-tooltip span {
-  color: #aaa;
-  font-size: 0.75rem;
 }
 
 .current-event {
@@ -519,19 +489,6 @@ defineExpose({
     bottom: auto;
   }
 
-  .event-tooltip {
-    bottom: auto;
-    top: 36px;
-    left: 50%;
-    transform: translateX(-50%);
-    max-width: 220px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    padding: 6px 10px;
-    font-size: 0.7rem;
-  }
-
   .timeline-track {
     height: 58px;
     padding: 0 14px;
@@ -540,39 +497,6 @@ defineExpose({
   .timeline-range {
     min-width: 580px;
     top: 24px;
-  }
-
-  .event-marker.edge-left .event-tooltip {
-    left: 10px;
-    transform: none;
-  }
-
-  .event-marker.edge-right .event-tooltip {
-    left: auto;
-    right: 10px;
-    transform: none;
-  }
-
-  .event-tooltip::after {
-    bottom: auto;
-    top: -6px;
-    left: 50%;
-    transform: translateX(-50%);
-    border-top: none;
-    border-bottom: 6px solid #1a1a1a;
-    border-left: 6px solid transparent;
-    border-right: 6px solid transparent;
-  }
-
-  .event-marker.edge-left .event-tooltip::after {
-    left: 10px;
-    transform: none;
-  }
-
-  .event-marker.edge-right .event-tooltip::after {
-    left: auto;
-    right: 10px;
-    transform: none;
   }
 }
 </style>

@@ -204,7 +204,6 @@ async function loadAllRegions() {
 const mapContainer = ref<HTMLDivElement | null>(null)
 const timelineSliderRef = ref<InstanceType<typeof TimelineSlider>>()
 let map: maplibregl.Map | null = null
-const selectedEvent = ref<any>(null)
 
 const timelineEvents = ref<TimelineEvent[]>(events.map(e => ({
   event_id: e.id,
@@ -221,6 +220,8 @@ const timelineEvents = ref<TimelineEvent[]>(events.map(e => ({
   location: e.location,
   sources: e.sources
 })))
+
+const selectedEvent = ref<TimelineEvent | null>(timelineEvents.value[0] ?? null)
 
 interface HistoricalLayerMeta {
   url: string
@@ -733,7 +734,14 @@ const getMapPadding = () => {
       right: Math.round(window.innerWidth * 0.32)
     }
   }
-  return { top: 40, bottom: 140, left: 200, right: 380 }
+  const width = mapContainer.value?.clientWidth ?? window.innerWidth
+  const height = mapContainer.value?.clientHeight ?? window.innerHeight
+  return {
+    top: Math.min(40, Math.round(height * 0.1)),
+    bottom: Math.min(140, Math.round(height * 0.27)),
+    left: Math.min(200, Math.round(width * 0.2)),
+    right: Math.min(380, Math.round(width * 0.35))
+  }
 }
 
 const fitMapToRegions = (eventId: string) => {
@@ -1365,13 +1373,7 @@ onMounted(() => {
 
     await dataReady
 
-    if (timelineEvents.value.length > 0) {
-      const first = timelineEvents.value[0]
-      selectedEvent.value = first
-      showEventRegion(first.event_id)
-      fitMapToRegions(first.event_id)
-      updateMarkerHighlight(first.event_id)
-    }
+    if (selectedEvent.value) onTimelineChange(selectedEvent.value)
   })
 
   map.on('zoomend', () => {
