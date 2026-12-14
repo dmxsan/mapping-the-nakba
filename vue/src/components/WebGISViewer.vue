@@ -787,7 +787,7 @@ const showEventRegion = (eventId: string) => {
         .setLngLat(center)
         .setPopup(
           new maplibregl.Popup({ offset: 14 }).setHTML(`
-            <div style="font-family: system-ui, sans-serif; padding: 4px 6px; font-size: 12px;">
+            <div style="font-size: 12px;">
               <strong style="color: #1976D2;">${feature.properties?.name || id}</strong>
             </div>
           `)
@@ -1059,8 +1059,8 @@ const addMarkers = () => {
     const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
       .setLngLat([city.coordinates[1], city.coordinates[0]])
       .setPopup(
-        new maplibregl.Popup({ offset: 25, className: 'custom-popup' }).setHTML(`
-          <div style="font-family: system-ui, sans-serif; padding: 8px;">
+        new maplibregl.Popup({ offset: 25 }).setHTML(`
+          <div>
             <strong style="color: #1B5E20; font-size: 14px;">${city.name}</strong>${arHtml}<br/>
             <span style="font-size: 12px; color: #666;">${regionLabel}</span>
           </div>
@@ -1987,22 +1987,32 @@ onUnmounted(() => {
   }
 }
 
-:deep(.custom-popup .maplibregl-popup-content) {
+:deep(.maplibregl-popup-content) {
   border-radius: 10px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-  padding: 0;
+  padding: 10px 36px 10px 12px;
   font-family: system-ui, sans-serif;
+  line-height: 1.35;
 }
 
-:deep(.custom-popup .maplibregl-popup-close-button) {
-  font-size: 18px;
-  padding: 8px;
+:deep(.maplibregl-popup-close-button) {
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  line-height: 1;
   color: #666;
-  border-radius: 0 10px 0 0;
 }
 
-:deep(.custom-popup .maplibregl-popup-close-button:hover) {
-  background: #f5f5f5;
+:deep(.maplibregl-popup-close-button:hover) {
+  background: #f0f2f4;
+  color: #222;
 }
 
 :deep(.maplibregl-popup-anchor-bottom) {
