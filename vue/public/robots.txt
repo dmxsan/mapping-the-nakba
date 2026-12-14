@@ -1,4 +1,2 @@
 User-agent: *
 Allow: /
-
-Sitemap: https://mapping-the-nakba.vercel.app/sitemap.xml

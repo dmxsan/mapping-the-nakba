@@ -93,6 +93,11 @@
       <h4>Tile Sources</h4>
       <ul>
         <li>
+          <a href="https://openfreemap.org" target="_blank" rel="noopener">
+            OpenFreeMap Positron
+          </a>
+        </li>
+        <li>
           <a href="https://www.esri.com" target="_blank" rel="noopener">
             Esri World Imagery
           </a>
@@ -108,7 +113,7 @@ import { computed, ref } from 'vue'
 interface MapLayer {
   id: string
   name: string
-  year: number
+  year: number | string
   url: string
   visible: boolean
   opacity: number

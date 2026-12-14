@@ -4,12 +4,12 @@ A web-based interactive map documenting the ongoing Nakba through a cartographic
 
 ## Features
 
-- **Historical map tiles** — 6 layers from Palestine Open Maps spanning 1875–1951, including British Survey of Palestine sheets, RAF aerial photography, and early Israeli surveys
-- **Interactive timeline** — 11 key historical events from the Nakba (1948) through the ongoing war on Gaza (2023–26), each highlighting affected regions on the map
+- **Historical map tiles** — 6 layers from Palestine Open Maps spanning the 1870s–1950s, including the 1871–77 Palestine Exploration Fund survey (pub. 1880), British Survey of Palestine sheets, 1944–48 RAF aerial photography, and early Israeli surveys/overprints
+- **Interactive timeline** — 11 key historical events from the Nakba (1947–49) through the ongoing war on Gaza (2023–26), each highlighting affected regions on the map
 - **Geographic boundaries** — Mandatory Palestine, Gaza Strip, and West Bank polygons rendered from sourced coordinates
 - **Region highlighting** — Selecting an event highlights the relevant geographic area (Gaza Strip, West Bank, Jerusalem, etc.)
 - **Satellite overlay** — Esri World Imagery layer for present-day reference
-- **Bilingual interface** — Full English and Arabic support
+- **English & Arabic labels** — English interface with Arabic event titles and Palestine basemap labeling
 - **Layer controls** — Toggle visibility and adjust opacity per map layer
 
 ## Tech Stack
@@ -22,12 +22,11 @@ A web-based interactive map documenting the ongoing Nakba through a cartographic
 | State | Pinia |
 | Build | Vite |
 | Styling | Tailwind CSS |
-| Search | Fuse.js |
 
 ## Data Sources
 
-Historical map tiles from [Palestine Open Maps](https://palopenmaps.org).  
-Event data and casualty figures sourced from UN OCHA OPT, B'Tselem, Human Rights Watch, Amnesty International, Gaza Health Ministry, ICJ, ICC, UNRWA, and the UN Goldstone Report.
+Historical map tiles from [Palestine Open Maps](https://palopenmaps.org) and vector basemap from [OpenFreeMap Positron](https://openfreemap.org).  
+Event data and casualty figures sourced from UN OCHA OPT, UN Commission of Inquiry, B'Tselem, Human Rights Watch, Amnesty International, Palestinian Ministry of Health, ICJ, ICC, UNRWA, and the UN Goldstone Report.
 
 ## Run Locally
 

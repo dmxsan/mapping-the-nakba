@@ -61,14 +61,14 @@
             <p class="event-description">{{ selectedEvent.description }}</p>
             <div class="event-meta" v-if="selectedEvent.casualties || selectedEvent.refugees_created">
               <span v-if="selectedEvent.casualties" class="meta-badge danger">
-                {{ selectedEvent.casualties }} casualties
+                {{ selectedEvent.casualties }}
               </span>
               <span v-if="selectedEvent.refugees_created" class="meta-badge warning">
                 {{ selectedEvent.refugees_created }}
               </span>
             </div>
             <div class="event-sources" v-if="selectedEvent.sources?.length">
-              <strong>Verified Sources</strong>
+              <strong>Sources</strong>
               <ul>
                 <li v-for="source in selectedEvent.sources" :key="source.url">
                   <a :href="source.url" target="_blank" rel="noopener" class="source-link">
@@ -149,7 +149,7 @@ interface TimelineEvent {
 interface MapLayer {
   id: string
   name: string
-  year: number
+  year: number | string
   url: string
   visible: boolean
   opacity: number
@@ -213,16 +213,46 @@ const timelineEvents = ref<TimelineEvent[]>(events.map(e => ({
   sources: e.sources
 })))
 
-const POM_YEAR_URLS: Record<number, string> = {
-  1875: 'https://palopenmaps.org/tiles/pal63k-1880/{z}/{x}/{y}@2x.jpg',
-  1940: 'https://cdn.jsdelivr.net/gh/bothness/pom-tiles@2d154a81c81c2647f74dd4ceee4b1bee66119e79/aerial1940s/{z}/{x}/{y}.png',
-  1945: 'https://palopenmaps.org/tiles/pal-1940s/{z}/{x}/{y}.jpg',
-  1946: 'https://palopenmaps.org/tiles/pal250k-1946/{z}/{x}/{y}.jpg',
-  1950: 'https://palopenmaps.org/tiles/pal100k-1950s/{z}/{x}/{y}.jpg',
-  1951: 'https://palopenmaps.org/tiles/isr250k-1951/{z}/{x}/{y}@2x.jpg'
+interface HistoricalLayerMeta {
+  url: string
+  maxzoom: number
+  attribution: string
 }
 
-const POM_YEARS = Object.keys(POM_YEAR_URLS).map(Number).sort((a, b) => a - b)
+const POM_LAYERS: Record<number, HistoricalLayerMeta> = {
+  1880: {
+    url: 'https://palopenmaps.org/tiles/pal63k-1880/{z}/{x}/{y}@2x.jpg',
+    maxzoom: 15,
+    attribution: 'Palestine Exploration Fund, 1871–77 (pub. 1880) | Palestine Open Maps'
+  },
+  1944: {
+    url: 'https://cdn.jsdelivr.net/gh/bothness/pom-tiles@2d154a81c81c2647f74dd4ceee4b1bee66119e79/aerial1940s/{z}/{x}/{y}.png',
+    maxzoom: 16,
+    attribution: 'Royal Air Force, 1944–48 | Palestine Open Maps'
+  },
+  1945: {
+    url: 'https://palopenmaps.org/tiles/pal-1940s/{z}/{x}/{y}.jpg',
+    maxzoom: 18,
+    attribution: 'Survey of Palestine, 1929–48 | Palestine Open Maps'
+  },
+  1946: {
+    url: 'https://palopenmaps.org/tiles/pal250k-1946/{z}/{x}/{y}.jpg',
+    maxzoom: 14,
+    attribution: 'Survey of Palestine, 1946 | Palestine Open Maps'
+  },
+  1950: {
+    url: 'https://palopenmaps.org/tiles/pal100k-1950s/{z}/{x}/{y}.jpg',
+    maxzoom: 15,
+    attribution: 'Survey of Palestine, 1942–58 | Palestine Open Maps'
+  },
+  1951: {
+    url: 'https://palopenmaps.org/tiles/isr250k-1951/{z}/{x}/{y}@2x.jpg',
+    maxzoom: 14,
+    attribution: 'Survey of Israel, 1951 | Palestine Open Maps'
+  }
+}
+
+const POM_YEARS = Object.keys(POM_LAYERS).map(Number).sort((a, b) => a - b)
 const DEFAULT_POM_YEAR = 1945
 
 const mapLayers = ref<MapLayer[]>([
@@ -230,7 +260,7 @@ const mapLayers = ref<MapLayer[]>([
     id: 'pom-historical',
     name: 'Historical Map',
     year: 1945,
-    url: POM_YEAR_URLS[DEFAULT_POM_YEAR],
+    url: POM_LAYERS[DEFAULT_POM_YEAR].url,
     visible: false,
     opacity: 80,
     years: POM_YEARS,
@@ -239,7 +269,7 @@ const mapLayers = ref<MapLayer[]>([
   {
     id: 'esri-satellite',
     name: 'Satellite Imagery',
-    year: 2025,
+    year: 'Current',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     visible: false,
     opacity: 100
@@ -731,21 +761,30 @@ const addMarkers = () => {
 const addRasterLayers = () => {
   if (!map) return
 
-  const sourceAttribution: Record<string, string> = {
-    'pom-historical': 'Survey of Palestine, 1929-48 | Palestine Open Maps',
-    'esri-satellite': 'Esri, Maxar, Earthstar Geographics, GIS User Community'
-  }
-
   // Reverse iteration: first sidebar item renders on top
   for (let i = mapLayers.value.length - 1; i >= 0; i--) {
     const layer = mapLayers.value[i]
     if (!layer.url || map!.getSource(layer.id)) continue
 
+    let maxzoom = 18
+    let attribution = layer.name
+
+    if (layer.id === 'pom-historical') {
+      const meta = POM_LAYERS[layer.selectedYear ?? DEFAULT_POM_YEAR]
+      if (meta) {
+        maxzoom = meta.maxzoom
+        attribution = meta.attribution
+      }
+    } else if (layer.id === 'esri-satellite') {
+      attribution = 'Esri, Maxar, Earthstar Geographics, GIS User Community'
+    }
+
     map!.addSource(layer.id, {
       type: 'raster',
       tiles: [layer.url],
       tileSize: 256,
-      attribution: sourceAttribution[layer.id] || layer.name
+      maxzoom,
+      attribution
     })
 
     map!.addLayer({
@@ -763,20 +802,40 @@ const addRasterLayers = () => {
 }
 
 const swapHistoricalTiles = (year: number) => {
-  const url = POM_YEAR_URLS[year]
-  if (!url) return
+  const meta = POM_LAYERS[year]
+  if (!meta) return
 
   const layer = mapLayers.value.find(l => l.id === 'pom-historical')
   if (layer) {
-    layer.url = url
+    layer.url = meta.url
     layer.selectedYear = year
   }
 
   if (!map) return
-  const source = map.getSource('pom-historical') as maplibregl.RasterTileSource | undefined
-  if (source) {
-    source.setTiles([url])
-  }
+  const styleLayers = map.getStyle()?.layers ?? []
+  const idx = styleLayers.findIndex(l => l.id === 'pom-historical')
+  const beforeId = idx !== -1 && idx + 1 < styleLayers.length ? styleLayers[idx + 1].id : undefined
+  const visibility = layer?.visible ? 'visible' : 'none'
+  const opacity = (layer?.opacity ?? 80) / 100
+
+  if (map.getLayer('pom-historical')) map.removeLayer('pom-historical')
+  if (map.getSource('pom-historical')) map.removeSource('pom-historical')
+
+  map.addSource('pom-historical', {
+    type: 'raster',
+    tiles: [meta.url],
+    tileSize: 256,
+    maxzoom: meta.maxzoom,
+    attribution: meta.attribution
+  })
+
+  map.addLayer({
+    id: 'pom-historical',
+    type: 'raster',
+    source: 'pom-historical',
+    layout: { visibility },
+    paint: { 'raster-opacity': opacity }
+  }, beforeId)
 }
 
 const configurePalestineLabels = () => {
