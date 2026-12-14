@@ -9,7 +9,7 @@ export const events: HistoricalEvent[] = [
     startDate: '1947-11-29',
     endDate: '1949-07-20',
     description: 'Systematic expulsion and flight of 700,000–800,000 Palestinians and depopulation of 418 villages (531 localities including Bedouin tribes and towns). Followed UN General Assembly Resolution 181 (Nov 29, 1947) proposing partition; the Deir Yassin massacre occurred on April 9, 1948. Approximately 13,000–15,000 Palestinians were killed alongside roughly 6,000 Israelis and regular Arab soldiers.',
-    coordinates: [31.9522, 35.2332],
+    coordinates: [31.65, 34.95],
     casualties: '~13,000–15,000 Palestinians killed',
     refugeesCreated: '700,000–800,000 refugees',
     villagesDestroyed: '418–531 villages/localities',
@@ -45,7 +45,7 @@ export const events: HistoricalEvent[] = [
     dateType: 'specific',
     startDate: '1993-09-13',
     description: 'Signing of the Declaration of Principles (Oslo I) between the PLO and Israel in Washington, DC, following mutual recognition letters on September 9, 1993. Established the framework for interim Palestinian self-government, followed by the May 1994 Gaza–Jericho Agreement creating the Palestinian Authority and the September 1995 Oslo II Accord.',
-    coordinates: [31.8996, 35.2042], // Ramallah - PNA headquarters
+    coordinates: [31.912, 35.215], // Al-Muqata'a / Al-Bireh
     location: 'Washington, DC, Gaza, Jericho & Ramallah',
     sources: [
       { name: 'Oslo I Accord (A/48/486-S/26560)', url: 'https://digitallibrary.un.org/record/174951' },
@@ -167,7 +167,7 @@ export const events: HistoricalEvent[] = [
     startDate: '2021-05-10',
     endDate: '2021-05-21',
     description: '11-day escalation across the Gaza Strip (heaviest urban strikes in Gaza City and northern Gaza), East Jerusalem (Sheikh Jarrah and Al-Aqsa), and the West Bank. 256–261 Palestinians in Gaza (including 66–67 children), 26–29 in the West Bank, and 13 people in Israel were killed. Roughly 2,000–2,300 housing units were destroyed or severely damaged, with ~113,000 displaced at peak (UN OCHA).',
-    coordinates: [31.42, 34.38],
+    coordinates: [31.7946, 35.2319],
     casualties: '256–261 Palestinians in Gaza killed',
     refugeesCreated: '~113,000 displaced (peak)',
     location: 'Gaza Strip, West Bank & Jerusalem',
@@ -185,7 +185,7 @@ export const events: HistoricalEvent[] = [
     startDate: '2023-10-07',
     endDate: 'present',
     description: 'Ongoing Israeli military campaign across the Gaza Strip — flattening ~81% of structures across North Gaza, Gaza City (~83%), Khan Younis, Deir al-Balah, and Rafah, alongside hospitals, universities, and cultural heritage sites. As of Dec 2026, UN OCHA / Gaza MoH report 74,808+ Palestinians killed and 176,416+ injured (peer-reviewed Lancet studies indicate higher true mortality), with ~1.6M still displaced (down from a ~1.9M / 90%+ peak). Despite an Oct 10, 2025 ceasefire (UNSCR 2803), post-ceasefire strikes have killed 1,780+ Palestinians and Israeli control behind the "Yellow Line" expanded toward ~70% of Gaza, alongside a parallel West Bank offensive (1,135+ killed; ~40,000 displaced in Operation Iron Wall). The ICJ ordered provisional measures (Jan–May 2024) citing a real and imminent risk of irreparable harm to Palestinians\' plausible rights under the Genocide Convention; the UN Commission of Inquiry (2025), Amnesty International (2024), and B\'Tselem (2025) concluded Israel committed genocide; ICC arrest warrants (Nov 2024) remain active for Benjamin Netanyahu and Yoav Gallant.',
-    coordinates: [31.28, 34.26],
+    coordinates: [31.418, 34.35],
     casualties: '74,808+ Palestinians killed (Dec 2026)',
     refugeesCreated: 'Up to 1.9M displaced (~1.6M Dec 2026)',
     location: 'Gaza Strip (with parallel West Bank escalation)',

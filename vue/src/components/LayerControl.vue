@@ -185,6 +185,10 @@ const resetLayers = () => {
       layer.opacity = defaultLayers.value[index].opacity
       layer.selectedYear = defaultLayers.value[index].selectedYear
       emit('toggle', layer)
+      emit('opacity', layer)
+      if (layer.selectedYear !== undefined) {
+        emit('yearchange', layer.id, layer.selectedYear)
+      }
     }
   })
 }

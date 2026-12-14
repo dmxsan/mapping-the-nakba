@@ -44,7 +44,7 @@
         <div v-if="selectedEvent" class="event-info-panel">
           <button 
             class="close-btn" 
-            @click="selectedEvent = null; clearEventRegion()"
+            @click="clearSelectedEvent"
             aria-label="Close event details"
           >
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
@@ -59,12 +59,15 @@
             </div>
             <p class="event-date">{{ formatEventDate(selectedEvent) }}</p>
             <p class="event-description">{{ selectedEvent.description }}</p>
-            <div class="event-meta" v-if="selectedEvent.casualties || selectedEvent.refugees_created">
+            <div class="event-meta" v-if="selectedEvent.casualties || selectedEvent.refugees_created || selectedEvent.villages_destroyed">
               <span v-if="selectedEvent.casualties" class="meta-badge danger">
                 {{ selectedEvent.casualties }}
               </span>
               <span v-if="selectedEvent.refugees_created" class="meta-badge warning">
                 {{ selectedEvent.refugees_created }}
+              </span>
+              <span v-if="selectedEvent.villages_destroyed" class="meta-badge warning">
+                {{ selectedEvent.villages_destroyed }}
               </span>
             </div>
             <div class="event-sources" v-if="selectedEvent.sources?.length">
@@ -142,6 +145,7 @@ interface TimelineEvent {
   coordinates?: [number, number]
   casualties?: string
   refugees_created?: string
+  villages_destroyed?: string
   location?: string
   sources: Source[]
 }
@@ -209,6 +213,7 @@ const timelineEvents = ref<TimelineEvent[]>(events.map(e => ({
   coordinates: e.coordinates,
   casualties: e.casualties,
   refugees_created: e.refugeesCreated,
+  villages_destroyed: e.villagesDestroyed,
   location: e.location,
   sources: e.sources
 })))
@@ -375,14 +380,41 @@ const markersRef = {
 const regionLabelMarkers = ref<any[]>([])
 const regionPointMarkers = ref<any[]>([])
 
-const calculateCentroid = (coords: number[][][]): [number, number] => {
-  const ring = coords[0]
-  let cx = 0, cy = 0
-  for (const pt of ring) {
-    cx += pt[0]
-    cy += pt[1]
+const ringCentroid = (ring: number[][]): { area2: number; centroid: [number, number] } => {
+  let area2 = 0
+  let cx = 0
+  let cy = 0
+  for (let i = 0; i < ring.length - 1; i++) {
+    const [x0, y0] = ring[i]
+    const [x1, y1] = ring[i + 1]
+    const cross = x0 * y1 - x1 * y0
+    area2 += cross
+    cx += (x0 + x1) * cross
+    cy += (y0 + y1) * cross
   }
-  return [cx / ring.length, cy / ring.length]
+  if (Math.abs(area2) < 1e-12) {
+    let sx = 0, sy = 0
+    for (const pt of ring) {
+      sx += pt[0]
+      sy += pt[1]
+    }
+    return { area2: 0, centroid: [sx / ring.length, sy / ring.length] }
+  }
+  return { area2, centroid: [cx / (3 * area2), cy / (3 * area2)] }
+}
+
+const calculateCentroid = (geometry: GeoJSON.Polygon | GeoJSON.MultiPolygon): [number, number] => {
+  if (geometry.type === 'MultiPolygon') {
+    let best = ringCentroid(geometry.coordinates[0][0])
+    for (let i = 1; i < geometry.coordinates.length; i++) {
+      const candidate = ringCentroid(geometry.coordinates[i][0])
+      if (Math.abs(candidate.area2) > Math.abs(best.area2)) {
+        best = candidate
+      }
+    }
+    return best.centroid
+  }
+  return ringCentroid(geometry.coordinates[0]).centroid
 }
 
 const clearEventRegion = () => {
@@ -397,6 +429,12 @@ const clearEventRegion = () => {
   clearVillages()
 }
 
+const clearSelectedEvent = () => {
+  selectedEvent.value = null
+  clearEventRegion()
+  updateMarkerHighlight('')
+}
+
 const addVillageLayers = () => {
   if (!map || map.getSource('village-clusters')) return
   
@@ -408,8 +446,6 @@ const addVillageLayers = () => {
     clusterRadius: 50
   })
 
-  const beforeLayer = 'palestine-border-line'
-  
   map.addLayer({
     id: 'village-cluster-circle',
     type: 'circle',
@@ -422,7 +458,7 @@ const addVillageLayers = () => {
       'circle-stroke-color': '#ffffff',
       'circle-stroke-width': 2
     }
-  }, beforeLayer)
+  })
 
   map.addLayer({
     id: 'village-cluster-count',
@@ -441,7 +477,7 @@ const addVillageLayers = () => {
       'text-halo-color': '#C62828',
       'text-halo-width': 2
     }
-  }, beforeLayer)
+  })
 
   map.addLayer({
     id: 'village-point',
@@ -454,7 +490,7 @@ const addVillageLayers = () => {
       'circle-stroke-width': 2,
       'circle-stroke-color': '#ffffff'
     }
-  }, beforeLayer)
+  })
 }
 
 const showVillages = (eventId: string) => {
@@ -525,7 +561,11 @@ const showEventRegion = (eventId: string) => {
     'jericho-area': 'Jericho',
     'jenin-area': 'Jenin',
     'nablus-area': 'Nablus',
-    'jerusalem-area': 'Jerusalem'
+    'jerusalem-area': 'Jerusalem',
+    'bethlehem-area': 'Bethlehem',
+    'hebron-area': 'Hebron',
+    'tulkarm-area': 'Tulkarm',
+    'qalqilya-area': 'Qalqilya'
   }
 
   const hasMultiple = regionIds.length > 1
@@ -533,8 +573,8 @@ const showEventRegion = (eventId: string) => {
   regionIds.forEach((id, index) => {
     const feature = regionFeatures.value[id]
     if (!feature) return
-    const geometry = feature.geometry as GeoJSON.Polygon
-    const center = calculateCentroid(geometry.coordinates)
+    const geometry = feature.geometry as GeoJSON.Polygon | GeoJSON.MultiPolygon
+    const center = calculateCentroid(geometry)
 
     const cityName = REGION_TO_CITY[id]
 
@@ -606,15 +646,21 @@ const fitMapToRegions = (eventId: string) => {
   regionIds.forEach(id => {
     const feature = regionFeatures.value[id]
     if (!feature) return
-    const geometry = feature.geometry as GeoJSON.Polygon
-    const ring = geometry.coordinates[0]
-    ring.forEach(pt => {
-      if (pt[0] < minLng) minLng = pt[0]
-      if (pt[0] > maxLng) maxLng = pt[0]
-      if (pt[1] < minLat) minLat = pt[1]
-      if (pt[1] > maxLat) maxLat = pt[1]
+    const geometry = feature.geometry as GeoJSON.Polygon | GeoJSON.MultiPolygon
+    const rings = geometry.type === 'MultiPolygon'
+      ? geometry.coordinates.map(poly => poly[0])
+      : [geometry.coordinates[0]]
+    rings.forEach(ring => {
+      ring.forEach(pt => {
+        if (pt[0] < minLng) minLng = pt[0]
+        if (pt[0] > maxLng) maxLng = pt[0]
+        if (pt[1] < minLat) minLat = pt[1]
+        if (pt[1] > maxLat) maxLat = pt[1]
+      })
     })
   })
+
+  if (!Number.isFinite(minLng) || !Number.isFinite(minLat) || !Number.isFinite(maxLng) || !Number.isFinite(maxLat)) return
 
   map.fitBounds([[minLng, minLat], [maxLng, maxLat]], {
     padding: getMapPadding(),
@@ -899,8 +945,7 @@ const configurePalestineLabels = () => {
 
 onMounted(() => {
   // Load async data
-  store.loadVillages()
-  loadAllRegions()
+  const dataReady = Promise.all([store.loadVillages(), loadAllRegions()])
   
   if (!mapContainer.value) return
 
@@ -914,7 +959,7 @@ onMounted(() => {
   map.addControl(new maplibregl.NavigationControl(), 'top-right')
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
 
-  map.on('load', () => {
+  map.on('load', async () => {
     try { configurePalestineLabels() } catch (e) { console.warn('Palestine label setup failed:', e) }
     try { addRasterLayers() } catch (e) { console.warn('Raster layer setup failed:', e) }
 
@@ -954,6 +999,23 @@ onMounted(() => {
 
     addVillageLayers()
 
+    map!.on('click', 'village-cluster-circle', async (e) => {
+      const feature = e.features?.[0]
+      const clusterId = feature?.properties?.cluster_id
+      if (!feature || clusterId === undefined) return
+      const source = map!.getSource('village-clusters') as maplibregl.GeoJSONSource | undefined
+      if (!source) return
+      try {
+        const zoom = await source.getClusterExpansionZoom(clusterId)
+        const coords = (feature.geometry as GeoJSON.Point).coordinates as [number, number]
+        map!.easeTo({ center: coords, zoom })
+      } catch (err) {
+        console.warn('Cluster zoom failed:', err)
+      }
+    })
+    map!.on('mouseenter', 'village-cluster-circle', () => { if (map) map.getCanvas().style.cursor = 'pointer' })
+    map!.on('mouseleave', 'village-cluster-circle', () => { if (map) map.getCanvas().style.cursor = '' })
+
     map!.on('click', 'village-point', (e) => {
       const props = e.features?.[0]?.properties
       if (!props) return
@@ -968,11 +1030,14 @@ onMounted(() => {
 
     addMarkers()
 
+    await dataReady
+
     if (timelineEvents.value.length > 0) {
       const first = timelineEvents.value[0]
       selectedEvent.value = first
       showEventRegion(first.event_id)
       fitMapToRegions(first.event_id)
+      updateMarkerHighlight(first.event_id)
     }
   })
 

@@ -4,13 +4,13 @@ export const cities: City[] = [
   {
     id: 'jerusalem',
     name: 'Jerusalem',
-    coordinates: [31.7683, 35.2137],
+    coordinates: [31.7789, 35.2256],
     type: 'city'
   },
   {
     id: 'gaza-city',
     name: 'Gaza City',
-    coordinates: [31.5017, 34.4668],
+    coordinates: [31.5147, 34.4542],
     type: 'city'
   },
   {

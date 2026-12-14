@@ -9,7 +9,7 @@
     {
       "type": "Feature",
       "properties": { "id": "tantura", "name": "Tantura", "year": 1948, "fate": "Massacre", "eventId": "nakba-1948" },
-      "geometry": { "type": "Point", "coordinates": [34.93, 32.61] }
+      "geometry": { "type": "Point", "coordinates": [34.9178, 32.6094] }
     },
     {
       "type": "Feature",
@@ -34,32 +34,32 @@
     {
       "type": "Feature",
       "properties": { "id": "beersheba", "name": "Beersheba", "year": 1948, "fate": "Depopulated", "eventId": "nakba-1948" },
-      "geometry": { "type": "Point", "coordinates": [34.7915, 31.2525] }
+      "geometry": { "type": "Point", "coordinates": [34.791, 31.239] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "al-faluja", "name": "Al-Faluja", "year": 1948, "fate": "Depopulated", "eventId": "nakba-1948" },
+      "properties": { "id": "al-faluja", "name": "Al-Faluja", "year": 1949, "fate": "Depopulated", "eventId": "nakba-1948" },
       "geometry": { "type": "Point", "coordinates": [34.7464, 31.6239] }
     },
     {
       "type": "Feature",
       "properties": { "id": "al-kabri", "name": "Al-Kabri", "year": 1948, "fate": "Massacre", "eventId": "nakba-1948" },
-      "geometry": { "type": "Point", "coordinates": [35.1506, 33.0259] }
+      "geometry": { "type": "Point", "coordinates": [35.1508, 33.0156] }
     },
     {
       "type": "Feature",
       "properties": { "id": "abu-shusha", "name": "Abu Shusha", "year": 1948, "fate": "Massacre", "eventId": "nakba-1948" },
-      "geometry": { "type": "Point", "coordinates": [34.9281, 31.8851] }
+      "geometry": { "type": "Point", "coordinates": [34.9156, 31.8569] }
     },
     {
       "type": "Feature",
       "properties": { "id": "lydda", "name": "Lydda", "year": 1948, "fate": "Expelled", "eventId": "nakba-1948" },
-      "geometry": { "type": "Point", "coordinates": [34.8788, 31.9488] }
+      "geometry": { "type": "Point", "coordinates": [34.8881, 31.9519] }
     },
     {
       "type": "Feature",
       "properties": { "id": "al-ramla", "name": "Al-Ramla", "year": 1948, "fate": "Expelled", "eventId": "nakba-1948" },
-      "geometry": { "type": "Point", "coordinates": [34.8727, 31.9328] }
+      "geometry": { "type": "Point", "coordinates": [34.8625, 31.9275] }
     },
     {
       "type": "Feature",
@@ -69,17 +69,17 @@
     {
       "type": "Feature",
       "properties": { "id": "imwas", "name": "Imwas", "year": 1967, "fate": "Erased", "eventId": "six-day-war-1967" },
-      "geometry": { "type": "Point", "coordinates": [35.0343, 31.8431] }
+      "geometry": { "type": "Point", "coordinates": [34.9917, 31.8406] }
     },
     {
       "type": "Feature",
       "properties": { "id": "yalo", "name": "Yalo", "year": 1967, "fate": "Erased", "eventId": "six-day-war-1967" },
-      "geometry": { "type": "Point", "coordinates": [35.0464, 31.8367] }
+      "geometry": { "type": "Point", "coordinates": [35.0233, 31.8419] }
     },
     {
       "type": "Feature",
       "properties": { "id": "beit-nuba", "name": "Beit Nuba", "year": 1967, "fate": "Erased", "eventId": "six-day-war-1967" },
-      "geometry": { "type": "Point", "coordinates": [35.0375, 31.8542] }
+      "geometry": { "type": "Point", "coordinates": [35.0325, 31.8533] }
     },
     {
       "type": "Feature",
@@ -109,7 +109,7 @@
     {
       "type": "Feature",
       "properties": { "id": "netzarim", "name": "Netzarim", "year": 2005, "fate": "Evacuated", "eventId": "gaza-disengagement-2005" },
-      "geometry": { "type": "Point", "coordinates": [34.4129, 31.4675] }
+      "geometry": { "type": "Point", "coordinates": [34.4111, 31.4822] }
     },
     {
       "type": "Feature",
@@ -118,28 +118,28 @@
     },
     {
       "type": "Feature",
-      "properties": { "id": "gaza-port", "name": "Gaza Port", "year": 2007, "fate": "Targeted", "eventId": "gaza-blockade-2007" },
-      "geometry": { "type": "Point", "coordinates": [34.4362, 31.5279] }
+      "properties": { "id": "gaza-port", "name": "Gaza Port", "year": 2007, "fate": "Blockaded", "eventId": "gaza-blockade-2007" },
+      "geometry": { "type": "Point", "coordinates": [34.4345, 31.524] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "beit-lahia", "name": "Beit Lahia", "year": 2008, "fate": "Destroyed", "eventId": "operation-cast-lead-2008" },
-      "geometry": { "type": "Point", "coordinates": [34.4978, 31.55] }
+      "properties": { "id": "beit-lahia", "name": "Beit Lahia", "year": 2009, "fate": "Severely damaged", "eventId": "operation-cast-lead-2008" },
+      "geometry": { "type": "Point", "coordinates": [34.5092, 31.5513] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "al-atatra", "name": "Al-Atatra", "year": 2008, "fate": "Destroyed", "eventId": "operation-cast-lead-2008" },
-      "geometry": { "type": "Point", "coordinates": [34.4805, 31.561] }
+      "properties": { "id": "al-atatra", "name": "Al-Atatra", "year": 2009, "fate": "Destroyed", "eventId": "operation-cast-lead-2008" },
+      "geometry": { "type": "Point", "coordinates": [34.4875, 31.5594] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "izbet-abed-rabbo", "name": "Izbet Abed Rabbo", "year": 2008, "fate": "Destroyed", "eventId": "operation-cast-lead-2008" },
-      "geometry": { "type": "Point", "coordinates": [34.48, 31.48] }
+      "properties": { "id": "izbet-abed-rabbo", "name": "Izbet Abed Rabbo", "year": 2009, "fate": "Destroyed", "eventId": "operation-cast-lead-2008" },
+      "geometry": { "type": "Point", "coordinates": [34.513, 31.537] }
     },
     {
       "type": "Feature",
       "properties": { "id": "shujaiyya", "name": "Shuja'iyya", "year": 2014, "fate": "Destroyed", "eventId": "operation-protective-edge-2014" },
-      "geometry": { "type": "Point", "coordinates": [34.4826, 31.501] }
+      "geometry": { "type": "Point", "coordinates": [34.4689, 31.4969] }
     },
     {
       "type": "Feature",
@@ -154,27 +154,27 @@
     {
       "type": "Feature",
       "properties": { "id": "al-wehda-street", "name": "Al-Wehda Street", "year": 2021, "fate": "Destroyed", "eventId": "escalation-2021" },
-      "geometry": { "type": "Point", "coordinates": [34.4703, 31.5018] }
+      "geometry": { "type": "Point", "coordinates": [34.453, 31.5164] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "rafah", "name": "Rafah", "year": 2023, "fate": "Destroyed", "eventId": "gaza-genocide-2023" },
-      "geometry": { "type": "Point", "coordinates": [34.2443, 31.2836] }
+      "properties": { "id": "rafah", "name": "Rafah", "year": 2024, "fate": "Destroyed", "eventId": "gaza-genocide-2023" },
+      "geometry": { "type": "Point", "coordinates": [34.2519, 31.2886] }
     },
     {
       "type": "Feature",
       "properties": { "id": "khan-younis", "name": "Khan Younis", "year": 2023, "fate": "Destroyed", "eventId": "gaza-genocide-2023" },
-      "geometry": { "type": "Point", "coordinates": [34.3161, 31.3468] }
+      "geometry": { "type": "Point", "coordinates": [34.3031, 31.3444] }
     },
     {
       "type": "Feature",
       "properties": { "id": "jabalia-camp", "name": "Jabalia Camp", "year": 2023, "fate": "Destroyed", "eventId": "gaza-genocide-2023" },
-      "geometry": { "type": "Point", "coordinates": [34.4956, 31.5294] }
+      "geometry": { "type": "Point", "coordinates": [34.4964, 31.5372] }
     },
     {
       "type": "Feature",
       "properties": { "id": "al-rimal", "name": "Al-Rimal", "year": 2023, "fate": "Destroyed", "eventId": "gaza-genocide-2023" },
-      "geometry": { "type": "Point", "coordinates": [34.4367, 31.5043] }
+      "geometry": { "type": "Point", "coordinates": [34.4431, 31.52] }
     }
   ]
 }

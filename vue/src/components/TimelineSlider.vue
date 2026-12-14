@@ -95,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onUnmounted } from 'vue'
 
 interface Source {
   name: string
@@ -230,6 +230,10 @@ const pauseTimeline = () => {
     playInterval.value = null
   }
 }
+
+onUnmounted(() => {
+  pauseTimeline()
+})
 
 defineExpose({
   syncIndex(eventId: string) {
