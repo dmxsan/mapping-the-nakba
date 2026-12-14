@@ -39,6 +39,22 @@ export const events: HistoricalEvent[] = [
     ]
   },
   {
+    id: 'first-intifada-1987',
+    title: 'First Intifada',
+    titleAr: 'الانتفاضة الأولى',
+    dateType: 'period',
+    startDate: '1987-12-09',
+    endDate: '1993-09-13',
+    description: 'Mass Palestinian popular uprising against Israeli military occupation, sparked in Jabalia Refugee Camp and spreading across the Gaza Strip, West Bank, and East Jerusalem. Characterized by general strikes, civil disobedience, and popular committees; over 1,070–1,600 Palestinians (including hundreds of minors) and ~160–200 Israelis were killed before the 1993 Oslo I Accord.',
+    coordinates: [31.5372, 34.4964],
+    casualties: '~1,070–1,600+ Palestinians killed',
+    location: 'Gaza Strip, West Bank & East Jerusalem',
+    sources: [
+      { name: "B'Tselem — First Intifada Statistics", url: 'https://www.btselem.org/statistics/first_intifada_tables' },
+      { name: 'PASSIA', url: 'https://www.passia.org/' }
+    ]
+  },
+  {
     id: 'oslo-accords-1993',
     title: 'Oslo I Accord',
     titleAr: 'اتفاق أوسلو الأول',
@@ -51,6 +67,20 @@ export const events: HistoricalEvent[] = [
       { name: 'Oslo I Accord (A/48/486-S/26560)', url: 'https://digitallibrary.un.org/record/174951' },
       { name: 'PLO–Israel Mutual Recognition Letters', url: 'https://www.un.org/unispal/document/auto-insert-183553/' },
       { name: 'PASSIA', url: 'https://www.passia.org/' }
+    ]
+  },
+  {
+    id: 'oslo-ii-1995',
+    title: 'Oslo II Accord (Areas A, B & C)',
+    titleAr: 'اتفاق أوسلو الثاني (أ، ب، ج)',
+    dateType: 'specific',
+    startDate: '1995-09-28',
+    description: 'Interim Agreement on the West Bank and the Gaza Strip (signed in Taba / Washington, DC), dividing the West Bank into Area A (~18%, PA civil and security control), Area B (~22%, PA civil / Israeli security control), and Area C (>60%, full Israeli civil and military control), fragmenting Palestinian territory into disconnected enclaves.',
+    coordinates: [31.98, 35.28],
+    location: 'West Bank (Areas A, B & C) & Gaza Strip',
+    sources: [
+      { name: "B'Tselem — Area C", url: 'https://www.btselem.org/topic/area_c' },
+      { name: 'UN OCHA OPT', url: 'https://www.ochaopt.org/' }
     ]
   },
   {
@@ -68,6 +98,21 @@ export const events: HistoricalEvent[] = [
       { name: "B'Tselem Statistics", url: 'https://www.btselem.org/statistics' },
       { name: 'UN OCHA Fatalities Since 2000 (2007 Report)', url: 'https://www.ochaopt.org/content/israeli-palestinian-fatalities-2000-key-trends-august-2007' },
       { name: 'Human Rights Watch', url: 'https://www.hrw.org/middle-east/north-africa/israel/palestine' }
+    ]
+  },
+  {
+    id: 'separation-wall-2002',
+    title: 'West Bank Separation Wall',
+    titleAr: 'جدار الفصل العنصري',
+    dateType: 'period',
+    startDate: '2002-06-16',
+    endDate: 'present',
+    description: 'Construction of a 712 km concrete wall and fence system (~85% routed inside the occupied West Bank rather than along the 1949 Green Line), isolating Palestinian communities in closed Seam Zones and severing East Jerusalem from its West Bank hinterland. Ruled contrary to international law by the ICJ Advisory Opinion on July 9, 2004.',
+    coordinates: [32.192, 34.985],
+    location: 'West Bank & East Jerusalem',
+    sources: [
+      { name: 'ICJ Legal Consequences of the Construction of a Wall (2004)', url: 'https://www.icj-cij.org/case/131' },
+      { name: "B'Tselem — The Separation Barrier", url: 'https://www.btselem.org/separation_barrier' }
     ]
   },
   {
@@ -160,6 +205,22 @@ export const events: HistoricalEvent[] = [
     ]
   },
   {
+    id: 'great-march-of-return-2018',
+    title: 'Great March of Return',
+    titleAr: 'مسيرة العودة الكبرى',
+    dateType: 'period',
+    startDate: '2018-03-30',
+    endDate: '2019-12-27',
+    description: 'Weekly mass demonstrations at five tent camps along Gaza\'s perimeter fence demanding an end to the blockade and the right of return for Palestinian refugees (peaking on Nakba Day, May 14–15, 2018). Israeli live fire killed 214–223 Palestinians (including over 40 children) and injured over 36,000, including 8,000+ shot with live ammunition (UN OCHA).',
+    coordinates: [31.488, 34.495],
+    casualties: '214–223 Palestinians killed (36,000+ injured)',
+    location: 'Gaza Strip Perimeter',
+    sources: [
+      { name: 'UN OCHA — Two Years On: Great March of Return', url: 'https://www.ochaopt.org/content/two-years-people-injured-and-traumatized-during-great-march-return-are-still-struggling' },
+      { name: 'UN OCHA OPT Casualties', url: 'https://www.ochaopt.org/data/casualties' }
+    ]
+  },
+  {
     id: 'escalation-2021',
     title: '2021 Gaza & Jerusalem Escalation',
     titleAr: 'تصعيد غزة والقدس (2021)',
@@ -196,6 +257,40 @@ export const events: HistoricalEvent[] = [
       { name: 'ICC Palestine Investigation', url: 'https://www.icc-cpi.int/palestine' },
       { name: 'UNRWA Situation Reports', url: 'https://www.unrwa.org/situation-reports-gaza-and-west-bank' },
       { name: 'Amnesty International — Gaza Genocide Report (2024)', url: 'https://www.amnesty.org/en/documents/mde15/8668/2024/en/' }
+    ]
+  },
+  {
+    id: 'west-bank-iron-wall-2023',
+    title: 'West Bank Escalation & Operation Iron Wall',
+    titleAr: 'تصعيد الضفة الغربية وعملية السور الحديدي',
+    dateType: 'period',
+    startDate: '2023-10-07',
+    endDate: 'present',
+    description: 'Unprecedented Israeli military raids, airstrikes, and settler violence across the occupied West Bank since October 2023, killing 1,135+ Palestinians (including 250+ children). Beginning January 21, 2025, Operation Iron Wall emptied Jenin, Tulkarm, and Nur Shams refugee camps, forcibly displacing ~40,000 Palestinians initially (>32,000 remaining displaced) — the largest West Bank displacement since 1967.',
+    coordinates: [32.3178, 35.0589],
+    casualties: '1,135+ Palestinians killed (Dec 2026)',
+    refugeesCreated: '~40,000 displaced (Operation Iron Wall)',
+    location: 'Northern West Bank (Jenin, Tulkarm, Nur Shams & Tubas)',
+    sources: [
+      { name: 'UN OCHA OPT — West Bank Situation Update #281', url: 'https://www.ochaopt.org/content/humanitarian-situation-update-281-west-bank' },
+      { name: "B'Tselem — West Bank", url: 'https://www.btselem.org/topic/west_bank' },
+      { name: 'Human Rights Watch — Israel/Palestine', url: 'https://www.hrw.org/middle-east/north-africa/israel/palestine' }
+    ]
+  },
+  {
+    id: 'icj-occupation-opinion-2024',
+    title: 'ICJ Ruling: Unlawful Occupation',
+    titleAr: 'رأي محكمة العدل الدولية: عدم شرعية الاحتلال',
+    dateType: 'specific',
+    startDate: '2024-07-19',
+    description: 'Landmark Advisory Opinion in Case 186 in which the International Court of Justice ruled Israel\'s continued presence in the Occupied Palestinian Territory (West Bank, East Jerusalem, and Gaza) unlawful, demanding rapid withdrawal, settler evacuation, and reparations; endorsed by UNGA Resolution ES-10/24 (Sept 18, 2024) and followed by the Oct 22, 2025 ICJ Advisory Opinion upholding UNRWA\'s mandate.',
+    coordinates: [31.786, 35.242],
+    location: 'Occupied Palestinian Territory (West Bank, East Jerusalem & Gaza)',
+    sources: [
+      { name: 'ICJ Advisory Opinion (Case 186)', url: 'https://www.icj-cij.org/case/186' },
+      { name: 'ICJ UNRWA Advisory Opinion (Case 196)', url: 'https://www.icj-cij.org/case/196' },
+      { name: 'Amnesty International — ICJ Opinion (2024)', url: 'https://www.amnesty.org/en/latest/news/2024/07/icj-opinion-declaring-israels-occupation-of-palestinian-territories-unlawful-is-historic-vindication-of-palestinians-rights/' },
+      { name: 'Human Rights Watch — World Court Findings', url: 'https://www.hrw.org/news/2024/07/19/world-court-finds-israel-responsible-apartheid' }
     ]
   }
 ]

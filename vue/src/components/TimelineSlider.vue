@@ -15,7 +15,12 @@
           v-for="(event, index) in events"
           :key="event.event_id"
           class="event-marker"
-          :class="{ active: selectedIndex === index, above: index % 2 === 0 }"
+          :class="{
+            active: selectedIndex === index,
+            above: index % 2 === 0,
+            'edge-left': index <= 1,
+            'edge-right': index >= events.length - 2
+          }"
           :style="{ left: `${getEventPosition(index)}%` }"
           @click.stop="clickEvent(index)"
           @mouseenter="hoveredEvent = index"
@@ -280,16 +285,21 @@ defineExpose({
 
 .timeline-track {
   position: relative;
-  height: 64px;
+  height: 70px;
   margin-bottom: 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0 18px;
+  scrollbar-width: thin;
 }
 
 .timeline-range {
   position: relative;
+  min-width: 640px;
   height: 3px;
   background: #e8e8e8;
   border-radius: 2px;
-  top: 28px;
+  top: 32px;
   cursor: pointer;
 }
 
@@ -522,12 +532,22 @@ defineExpose({
     font-size: 0.7rem;
   }
 
-  .event-marker:nth-child(-n+2) .event-tooltip {
+  .timeline-track {
+    height: 58px;
+    padding: 0 14px;
+  }
+
+  .timeline-range {
+    min-width: 580px;
+    top: 24px;
+  }
+
+  .event-marker.edge-left .event-tooltip {
     left: 10px;
     transform: none;
   }
 
-  .event-marker:nth-child(n+9) .event-tooltip {
+  .event-marker.edge-right .event-tooltip {
     left: auto;
     right: 10px;
     transform: none;
@@ -544,12 +564,12 @@ defineExpose({
     border-right: 6px solid transparent;
   }
 
-  .event-marker:nth-child(-n+2) .event-tooltip::after {
+  .event-marker.edge-left .event-tooltip::after {
     left: 10px;
     transform: none;
   }
 
-  .event-marker:nth-child(n+9) .event-tooltip::after {
+  .event-marker.edge-right .event-tooltip::after {
     left: auto;
     right: 10px;
     transform: none;

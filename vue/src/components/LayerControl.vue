@@ -102,6 +102,11 @@
             Esri World Imagery
           </a>
         </li>
+        <li>
+          <a href="https://data.humdata.org/organization/ocha-opt" target="_blank" rel="noopener">
+            UN OCHA OPT (Oslo &amp; Barrier)
+          </a>
+        </li>
       </ul>
     </div>
   </div>
@@ -143,6 +148,10 @@ const getSourceName = (layer: MapLayer): string => {
   if (layer.id.includes('pom')) return 'POM'
   if (layer.id.includes('openfreemap')) return 'OpenFreeMap'
   if (layer.id.includes('esri')) return 'Esri'
+  if (layer.id === 'oslo-areas' || layer.id === 'separation-wall') return 'UN OCHA'
+  if (layer.id === 'green-line') return '1949 Armistice'
+  if (layer.id === 'un-partition-1947') return 'UN Res. 181'
+  if (layer.id === 'refugee-camps') return 'POM / UNRWA'
   return ''
 }
 

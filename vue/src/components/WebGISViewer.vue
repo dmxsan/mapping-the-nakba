@@ -282,6 +282,46 @@ const mapLayers = ref<MapLayer[]>([
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     visible: false,
     opacity: 100
+  },
+  {
+    id: 'oslo-areas',
+    name: 'Oslo Areas (A / B / C)',
+    year: 1995,
+    url: '/data/layers/oslo-areas.geojson',
+    visible: false,
+    opacity: 45
+  },
+  {
+    id: 'separation-wall',
+    name: 'Separation Wall',
+    year: '2002–Present',
+    url: '/data/layers/separation-wall.geojson',
+    visible: false,
+    opacity: 90
+  },
+  {
+    id: 'green-line',
+    name: '1949 Armistice (Green Line)',
+    year: 1949,
+    url: '/data/layers/green-line.geojson',
+    visible: false,
+    opacity: 85
+  },
+  {
+    id: 'un-partition-1947',
+    name: '1947 UN Partition Plan',
+    year: 1947,
+    url: '/data/layers/un-partition-1947.geojson',
+    visible: false,
+    opacity: 40
+  },
+  {
+    id: 'refugee-camps',
+    name: 'UNRWA Refugee Camps',
+    year: '1948–Present',
+    url: '/data/layers/refugee-camps.geojson',
+    visible: false,
+    opacity: 95
   }
 ])
 
@@ -615,7 +655,8 @@ const showEventRegion = (eventId: string) => {
     'bethlehem-area': 'Bethlehem',
     'hebron-area': 'Hebron',
     'tulkarm-area': 'Tulkarm',
-    'qalqilya-area': 'Qalqilya'
+    'qalqilya-area': 'Qalqilya',
+    'tubas-area': 'Tubas'
   }
 
   const hasMultiple = regionIds.length > 1
@@ -730,18 +771,41 @@ const onTimelineChange = (event: TimelineEvent) => {
   }
 }
 
+const VECTOR_OVERLAY_LAYERS: Record<string, Array<{ id: string; prop: 'fill-opacity' | 'line-opacity' | 'circle-opacity'; scale?: number }>> = {
+  'oslo-areas': [
+    { id: 'oslo-areas-fill', prop: 'fill-opacity' },
+    { id: 'oslo-areas-outline', prop: 'line-opacity', scale: 0.7 }
+  ],
+  'separation-wall': [
+    { id: 'separation-wall-line', prop: 'line-opacity' }
+  ],
+  'green-line': [
+    { id: 'green-line-line', prop: 'line-opacity' }
+  ],
+  'un-partition-1947': [
+    { id: 'un-partition-1947-fill', prop: 'fill-opacity' },
+    { id: 'un-partition-1947-outline', prop: 'line-opacity', scale: 0.8 }
+  ],
+  'refugee-camps': [
+    { id: 'refugee-camps-circle', prop: 'circle-opacity' }
+  ]
+}
+
 const onLayerToggle = (layer: MapLayer) => {
   const layerIndex = mapLayers.value.findIndex(l => l.id === layer.id)
   if (layerIndex !== -1) {
     mapLayers.value[layerIndex].visible = layer.visible
     if (map) {
-      try {
-        const mapLayer = map.getLayer(layer.id)
-        if (mapLayer) {
-          map.setLayoutProperty(layer.id, 'visibility', layer.visible ? 'visible' : 'none')
+      const visibility = layer.visible ? 'visible' : 'none'
+      const subLayers = VECTOR_OVERLAY_LAYERS[layer.id]?.map(s => s.id) ?? [layer.id]
+      for (const subId of subLayers) {
+        try {
+          if (map.getLayer(subId)) {
+            map.setLayoutProperty(subId, 'visibility', visibility)
+          }
+        } catch (e) {
+          // Layer not yet added
         }
-      } catch (e) {
-        // Layer not yet added
       }
     }
   }
@@ -752,10 +816,24 @@ const onOpacityChange = (layer: MapLayer) => {
   if (layerIndex !== -1) {
     mapLayers.value[layerIndex].opacity = layer.opacity
     if (map) {
-      try {
-        map.setPaintProperty(layer.id, 'raster-opacity', layer.opacity / 100)
-      } catch (e) {
-        // Layer not yet added
+      const subConfigs = VECTOR_OVERLAY_LAYERS[layer.id]
+      if (subConfigs) {
+        for (const cfg of subConfigs) {
+          try {
+            if (map.getLayer(cfg.id)) {
+              const alpha = (layer.opacity / 100) * (cfg.scale ?? 1)
+              map.setPaintProperty(cfg.id, cfg.prop, alpha)
+            }
+          } catch (e) {
+            // Layer not yet added
+          }
+        }
+      } else {
+        try {
+          map.setPaintProperty(layer.id, 'raster-opacity', layer.opacity / 100)
+        } catch (e) {
+          // Layer not yet added
+        }
       }
     }
   }
@@ -959,6 +1037,12 @@ const configurePalestineLabels = () => {
     map.setFilter(layerId, (existing ? ['all', existing, excludeExpr] : excludeExpr) as maplibregl.FilterSpecification)
   }
 
+  for (const boundaryLayerId of ['boundary_2', 'boundary_3', 'boundary_disputed']) {
+    if (map.getLayer(boundaryLayerId)) {
+      map.setLayoutProperty(boundaryLayerId, 'visibility', 'none')
+    }
+  }
+
   if (!map.getSource('palestine-country-label')) {
     map.addSource('palestine-country-label', {
       type: 'geojson',
@@ -1054,6 +1138,153 @@ onMounted(() => {
         'fill-outline-color': '#0D47A1'
       }
     })
+
+    // Toggleable historical boundary & camp overlays (hidden by default)
+    const getLayerCfg = (id: string) => mapLayers.value.find(l => l.id === id)
+
+    const osloCfg = getLayerCfg('oslo-areas')
+    map!.addSource('oslo-areas', { type: 'geojson', data: '/data/layers/oslo-areas.geojson' })
+    map!.addLayer({
+      id: 'oslo-areas-fill',
+      type: 'fill',
+      source: 'oslo-areas',
+      layout: { visibility: osloCfg?.visible ? 'visible' : 'none' },
+      paint: {
+        'fill-color': [
+          'match',
+          ['get', 'zone'],
+          'A', '#2E7D32',
+          'B', '#F9A825',
+          'C', '#C62828',
+          'Israeli Declared East Jerusalem', '#6A1B9A',
+          'H1', '#00838F',
+          'H2', '#D84315',
+          'Nature Reserve', '#558B2F',
+          '#757575'
+        ],
+        'fill-opacity': (osloCfg?.opacity ?? 45) / 100
+      }
+    })
+    map!.addLayer({
+      id: 'oslo-areas-outline',
+      type: 'line',
+      source: 'oslo-areas',
+      layout: { visibility: osloCfg?.visible ? 'visible' : 'none' },
+      paint: {
+        'line-color': '#37474F',
+        'line-width': 0.8,
+        'line-opacity': ((osloCfg?.opacity ?? 45) / 100) * 0.7
+      }
+    })
+    map!.on('click', 'oslo-areas-fill', (e) => {
+      const zone = e.features?.[0]?.properties?.zone
+      if (!zone) return
+      const label = zone.length === 1 ? `Oslo Area ${zone}` : zone
+      new maplibregl.Popup({ offset: 12 })
+        .setLngLat(e.lngLat)
+        .setHTML(`<strong style="color:#1A237E">${label}</strong><br/><span style="color:#666">Oslo II Classification</span>`)
+        .addTo(map!)
+    })
+    map!.on('mouseenter', 'oslo-areas-fill', () => { if (map) map.getCanvas().style.cursor = 'pointer' })
+    map!.on('mouseleave', 'oslo-areas-fill', () => { if (map) map.getCanvas().style.cursor = '' })
+
+    const greenCfg = getLayerCfg('green-line')
+    map!.addSource('green-line', { type: 'geojson', data: '/data/layers/green-line.geojson' })
+    map!.addLayer({
+      id: 'green-line-line',
+      type: 'line',
+      source: 'green-line',
+      layout: { visibility: greenCfg?.visible ? 'visible' : 'none' },
+      paint: {
+        'line-color': '#2E7D32',
+        'line-width': 2.5,
+        'line-dasharray': [4, 2],
+        'line-opacity': (greenCfg?.opacity ?? 85) / 100
+      }
+    })
+
+    const partCfg = getLayerCfg('un-partition-1947')
+    map!.addSource('un-partition-1947', { type: 'geojson', data: '/data/layers/un-partition-1947.geojson' })
+    map!.addLayer({
+      id: 'un-partition-1947-fill',
+      type: 'fill',
+      source: 'un-partition-1947',
+      layout: { visibility: partCfg?.visible ? 'visible' : 'none' },
+      paint: {
+        'fill-color': [
+          'match',
+          ['get', 'name'],
+          'Arab State', '#E65100',
+          'Jewish State', '#1565C0',
+          'International State', '#43A047',
+          '#757575'
+        ],
+        'fill-opacity': (partCfg?.opacity ?? 40) / 100
+      }
+    })
+    map!.addLayer({
+      id: 'un-partition-1947-outline',
+      type: 'line',
+      source: 'un-partition-1947',
+      layout: { visibility: partCfg?.visible ? 'visible' : 'none' },
+      paint: {
+        'line-color': '#37474F',
+        'line-width': 1,
+        'line-opacity': ((partCfg?.opacity ?? 40) / 100) * 0.8
+      }
+    })
+    map!.on('click', 'un-partition-1947-fill', (e) => {
+      const name = e.features?.[0]?.properties?.name
+      if (!name) return
+      new maplibregl.Popup({ offset: 12 })
+        .setLngLat(e.lngLat)
+        .setHTML(`<strong style="color:#E65100">${name}</strong><br/><span style="color:#666">UN Resolution 181 (1947)</span>`)
+        .addTo(map!)
+    })
+    map!.on('mouseenter', 'un-partition-1947-fill', () => { if (map) map.getCanvas().style.cursor = 'pointer' })
+    map!.on('mouseleave', 'un-partition-1947-fill', () => { if (map) map.getCanvas().style.cursor = '' })
+
+    const wallCfg = getLayerCfg('separation-wall')
+    map!.addSource('separation-wall', { type: 'geojson', data: '/data/layers/separation-wall.geojson' })
+    map!.addLayer({
+      id: 'separation-wall-line',
+      type: 'line',
+      source: 'separation-wall',
+      layout: { visibility: wallCfg?.visible ? 'visible' : 'none' },
+      paint: {
+        'line-color': '#B71C1C',
+        'line-width': 2.5,
+        'line-opacity': (wallCfg?.opacity ?? 90) / 100
+      }
+    })
+
+    const campsCfg = getLayerCfg('refugee-camps')
+    map!.addSource('refugee-camps', { type: 'geojson', data: '/data/layers/refugee-camps.geojson' })
+    map!.addLayer({
+      id: 'refugee-camps-circle',
+      type: 'circle',
+      source: 'refugee-camps',
+      layout: { visibility: campsCfg?.visible ? 'visible' : 'none' },
+      paint: {
+        'circle-color': '#7B1FA2',
+        'circle-radius': 5.5,
+        'circle-stroke-width': 2,
+        'circle-stroke-color': '#ffffff',
+        'circle-opacity': (campsCfg?.opacity ?? 95) / 100
+      }
+    })
+    map!.on('click', 'refugee-camps-circle', (e) => {
+      const props = e.features?.[0]?.properties
+      if (!props) return
+      const coords = (e.features![0].geometry as any).coordinates.slice()
+      const arHtml = props.nameAr ? ` <span style="color:#666; font-weight:normal;">(${props.nameAr})</span>` : ''
+      new maplibregl.Popup({ offset: 18 })
+        .setLngLat(coords)
+        .setHTML(`<strong style="color:#7B1FA2">${props.name}</strong>${arHtml}<br/><span style="color:#666">Palestinian Refugee Camp</span>`)
+        .addTo(map!)
+    })
+    map!.on('mouseenter', 'refugee-camps-circle', () => { if (map) map.getCanvas().style.cursor = 'pointer' })
+    map!.on('mouseleave', 'refugee-camps-circle', () => { if (map) map.getCanvas().style.cursor = '' })
 
     addVillageLayers()
 
