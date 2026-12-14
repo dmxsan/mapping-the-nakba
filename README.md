@@ -6,7 +6,7 @@ A web-based interactive map documenting the ongoing Nakba through a cartographic
 
 - **Historical map tiles** — 6 layers from Palestine Open Maps spanning the 1870s–1950s, including the 1871–77 Palestine Exploration Fund survey (pub. 1880), British Survey of Palestine sheets, 1944–48 RAF aerial photography, and early Israeli surveys/overprints
 - **Interactive timeline** — 17 key historical events from the Nakba (1947–49) through the First & Second Intifadas, Oslo Accords, Separation Wall, Great March of Return, and the ongoing war on Gaza & West Bank escalation (2023–26)
-- **Geographic boundaries & overlays** — Mandatory Palestine, Gaza Strip, and West Bank polygons, plus toggleable 1947 UN Partition Plan, Oslo Areas (A/B/C), Separation Wall, 1949 Armistice (Green Line), and UNRWA Refugee Camps layers
+- **Geographic boundaries & overlays** — Mandatory Palestine, Gaza Strip, and West Bank polygons, plus toggleable layers for the 1947 UN Partition Plan, 1949 Armistice (Green Line), East Jerusalem municipal boundary declared by Israel in 1967, Oslo Areas (A/B/C), Separation Wall, and UNRWA Refugee Camps
 - **Region highlighting** — Selecting an event highlights the relevant geographic area (Gaza Strip, West Bank, Jerusalem, etc.)
 - **Satellite overlay** — Esri World Imagery layer for present-day reference
 - **English & Arabic labels** — English interface with Arabic event titles and Palestine basemap labeling

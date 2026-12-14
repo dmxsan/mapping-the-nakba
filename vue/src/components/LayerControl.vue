@@ -17,6 +17,7 @@
             type="checkbox"
             :checked="layer.visible"
             @change="toggleLayer(layer)"
+            :aria-label="layer.name"
             :aria-checked="layer.visible"
             tabindex="0"
             @keydown.space.prevent="toggleLayer(layer)"
@@ -149,6 +150,7 @@ const getSourceName = (layer: MapLayer): string => {
   if (layer.id.includes('openfreemap')) return 'OpenFreeMap'
   if (layer.id.includes('esri')) return 'Esri'
   if (layer.id === 'oslo-areas' || layer.id === 'separation-wall') return 'UN OCHA'
+  if (layer.id === 'east-jerusalem-boundary') return 'Israel-declared · UN OCHA'
   if (layer.id === 'green-line') return '1949 Armistice'
   if (layer.id === 'un-partition-1947') return 'UN Res. 181'
   if (layer.id === 'refugee-camps') return 'POM / UNRWA'

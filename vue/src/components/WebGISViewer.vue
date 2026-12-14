@@ -292,6 +292,14 @@ const mapLayers = ref<MapLayer[]>([
     opacity: 45
   },
   {
+    id: 'east-jerusalem-boundary',
+    name: 'East Jerusalem Municipal Boundary',
+    year: 1967,
+    url: '/data/layers/oslo-areas.geojson',
+    visible: false,
+    opacity: 90
+  },
+  {
     id: 'separation-wall',
     name: 'Separation Wall',
     year: '2002–Present',
@@ -771,10 +779,15 @@ const onTimelineChange = (event: TimelineEvent) => {
   }
 }
 
+const EAST_JERUSALEM_ZONE = 'Israeli Declared East Jerusalem'
+
 const VECTOR_OVERLAY_LAYERS: Record<string, Array<{ id: string; prop: 'fill-opacity' | 'line-opacity' | 'circle-opacity'; scale?: number }>> = {
   'oslo-areas': [
     { id: 'oslo-areas-fill', prop: 'fill-opacity' },
     { id: 'oslo-areas-outline', prop: 'line-opacity', scale: 0.7 }
+  ],
+  'east-jerusalem-boundary': [
+    { id: 'east-jerusalem-boundary-line', prop: 'line-opacity' }
   ],
   'separation-wall': [
     { id: 'separation-wall-line', prop: 'line-opacity' }
@@ -946,7 +959,7 @@ const addRasterLayers = () => {
   // Reverse iteration: first sidebar item renders on top
   for (let i = mapLayers.value.length - 1; i >= 0; i--) {
     const layer = mapLayers.value[i]
-    if (!layer.url || map!.getSource(layer.id)) continue
+    if (!layer.url || VECTOR_OVERLAY_LAYERS[layer.id] || map!.getSource(layer.id)) continue
 
     let maxzoom = 18
     let attribution = layer.name
@@ -1156,7 +1169,7 @@ onMounted(() => {
           'A', '#2E7D32',
           'B', '#F9A825',
           'C', '#C62828',
-          'Israeli Declared East Jerusalem', '#6A1B9A',
+          EAST_JERUSALEM_ZONE, '#6A1B9A',
           'H1', '#00838F',
           'H2', '#D84315',
           'Nature Reserve', '#558B2F',
@@ -1182,7 +1195,7 @@ onMounted(() => {
       const label = zone.length === 1 ? `Oslo Area ${zone}` : zone
       new maplibregl.Popup({ offset: 12 })
         .setLngLat(e.lngLat)
-        .setHTML(`<strong style="color:#1A237E">${label}</strong><br/><span style="color:#666">Oslo II Classification</span>`)
+        .setHTML(`<strong style="color:#1A237E">${label}</strong><br/><span style="color:#666">${zone === EAST_JERUSALEM_ZONE ? 'Municipal boundary declared by Israel in 1967' : 'Oslo II Classification'}</span>`)
         .addTo(map!)
     })
     map!.on('mouseenter', 'oslo-areas-fill', () => { if (map) map.getCanvas().style.cursor = 'pointer' })
@@ -1255,6 +1268,21 @@ onMounted(() => {
         'line-color': '#B71C1C',
         'line-width': 2.5,
         'line-opacity': (wallCfg?.opacity ?? 90) / 100
+      }
+    })
+
+    const eastJerusalemCfg = getLayerCfg('east-jerusalem-boundary')
+    map!.addLayer({
+      id: 'east-jerusalem-boundary-line',
+      type: 'line',
+      source: 'oslo-areas',
+      filter: ['==', ['get', 'zone'], EAST_JERUSALEM_ZONE],
+      layout: { visibility: eastJerusalemCfg?.visible ? 'visible' : 'none' },
+      paint: {
+        'line-color': '#6A1B9A',
+        'line-width': 2.5,
+        'line-dasharray': [2, 1],
+        'line-opacity': (eastJerusalemCfg?.opacity ?? 90) / 100
       }
     })
 
