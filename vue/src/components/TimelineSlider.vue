@@ -5,45 +5,16 @@
       <span class="timeline-period">1947 - Present</span>
     </div>
 
-    <div ref="scrollRef" class="timeline-track">
-      <div 
-        ref="trackRef"
-        class="timeline-range"
-        @click="onTrackClick"
-      >
-        <div
-          v-for="(event, index) in events"
-          :key="event.event_id"
-          class="event-marker"
-          :class="{
-            active: selectedIndex === index,
-            above: index % 2 === 0
-          }"
-          :style="{ left: `${getEventPosition(index)}%` }"
-          @click.stop="clickEvent(index)"
-          role="button"
-          :aria-label="`${event.title}, ${formatYear(event.start_date)}`"
-          :aria-current="selectedIndex === index ? 'step' : undefined"
-          :title="`${event.title} · ${formatDate(event)}`"
-          tabindex="0"
-          @keydown.enter="clickEvent(index)"
-          @keydown.space.prevent="clickEvent(index)"
-        >
-          <div class="event-point"></div>
-          <div class="event-label">{{ formatYear(event.start_date) }}</div>
-        </div>
-        
-        <div 
-          class="progress-line" 
-          :style="{ width: `${getEventPosition(selectedIndex)}%` }"
-        ></div>
-      </div>
-    </div>
-
     <div v-if="selectedEvent" class="current-event">
-      <div class="event-title">{{ selectedEvent.title }}</div>
-      <div v-if="selectedEvent.location" class="event-location">{{ selectedEvent.location }}</div>
-      <div class="event-date">{{ formatDate(selectedEvent) }}</div>
+      <div class="summary-stack">
+        <div v-for="(event, index) in events" :key="event.event_id" class="event-summary"
+          :class="{ 'summary-active': index === selectedIndex }" :aria-hidden="index !== selectedIndex">
+          <div class="event-title">{{ event.title }}</div>
+          <div class="event-location">{{ event.location }}</div>
+          <div class="event-date">{{ formatDate(event) }}</div>
+        </div>
+      </div>
+      <slot name="event-actions" :event="selectedEvent" />
     </div>
 
     <div class="timeline-controls">
@@ -53,13 +24,14 @@
         :disabled="selectedIndex === 0"
         aria-label="Previous event"
       >
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="15,18 9,12 15,6"></polyline>
         </svg>
         <span class="btn-label">Previous</span>
       </button>
       
       <button 
+        ref="playButton"
         class="control-btn play-btn"
         @click="handlePlayClick"
         :disabled="events.length < 2"
@@ -85,16 +57,55 @@
         aria-label="Next event"
       >
         <span class="btn-label">Next</span>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="9,18 15,12 9,6"></polyline>
         </svg>
       </button>
+    </div>
+
+    <div class="timeline-disclosures">
+      <button type="button" class="track-toggle" aria-controls="full-timeline" :aria-expanded="trackOpen" @click="toggleTrack">Timeline</button>
+    </div>
+
+    <div id="full-timeline" ref="scrollRef" class="timeline-track" :class="{ 'track-open': trackOpen }">
+      <div
+        ref="trackRef"
+        class="timeline-range"
+        @click="onTrackClick"
+      >
+        <div
+          v-for="(event, index) in events"
+          :key="event.event_id"
+          class="event-marker"
+          :class="{
+            active: selectedIndex === index,
+            above: index % 2 === 0
+          }"
+          :style="{ left: `${getEventPosition(index)}%` }"
+          @click.stop="clickEvent(index)"
+          role="button"
+          :aria-label="`${event.title}, ${formatYear(event.start_date)}`"
+          :aria-current="selectedIndex === index ? 'step' : undefined"
+          :title="`${event.title} · ${formatDate(event)}`"
+          tabindex="0"
+          @keydown.enter="clickEvent(index)"
+          @keydown.space.prevent="clickEvent(index)"
+        >
+          <div class="event-point"></div>
+          <div class="event-label">{{ formatYear(event.start_date) }}</div>
+        </div>
+
+        <div
+          class="progress-line"
+          :style="{ width: `${getEventPosition(selectedIndex)}%` }"
+        ></div>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onUnmounted } from 'vue'
+import { ref, computed, nextTick, watch, onUnmounted } from 'vue'
 
 interface Source {
   name: string
@@ -131,8 +142,10 @@ const emit = defineEmits<{
 }>()
 
 const selectedIndex = ref(props.initialIndex)
+const trackOpen = ref(false)
 const scrollRef = ref<HTMLElement | null>(null)
 const trackRef = ref<HTMLElement | null>(null)
+const playButton = ref<HTMLButtonElement | null>(null)
 const isPlaying = ref(false)
 const playInterval = ref<number | null>(null)
 
@@ -156,18 +169,29 @@ const getEventPosition = (index: number): number => {
   return (index / (props.events.length - 1)) * 100
 }
 
-watch(selectedIndex, index => {
+const revealMarker = (index: number) => {
   const scroller = scrollRef.value
   const track = trackRef.value
   if (!scroller || !track) return
 
+  if (!scroller.clientWidth) return
   const viewport = scroller.getBoundingClientRect()
   const range = track.getBoundingClientRect()
   const markerX = range.left - viewport.left + range.width * getEventPosition(index) / 100
   if (markerX < 20 || markerX > scroller.clientWidth - 20) {
     scroller.scrollLeft += markerX - scroller.clientWidth / 2
   }
-}, { flush: 'post' })
+}
+
+watch(selectedIndex, revealMarker, { flush: 'post' })
+
+const toggleTrack = async () => {
+  trackOpen.value = !trackOpen.value
+  if (trackOpen.value) {
+    await nextTick()
+    revealMarker(selectedIndex.value)
+  }
+}
 
 const formatYear = (dateString: string): string => {
   return dateString.split('-')[0]
@@ -244,6 +268,8 @@ onUnmounted(() => {
 })
 
 defineExpose({
+  pauseTimeline,
+  focusPlayback: () => playButton.value?.focus(),
   syncIndex(eventId: string) {
     const idx = props.events.findIndex(e => e.event_id === eventId)
     if (idx !== -1 && idx !== selectedIndex.value) {
@@ -257,7 +283,8 @@ defineExpose({
 <style scoped>
 .timeline-slider-container {
   background: white;
-  padding: 20px;
+  padding: 10px 12px;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   font-family: system-ui, -apple-system, sans-serif;
@@ -265,9 +292,11 @@ defineExpose({
 
 .timeline-header {
   display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  margin-bottom: 6px;
 }
 
 .timeline-header h3 {
@@ -281,7 +310,7 @@ defineExpose({
   font-size: 0.75rem;
   color: #888;
   background: #f5f5f5;
-  padding: 4px 10px;
+  padding: 2px 6px;
   border-radius: 20px;
   font-weight: 500;
 }
@@ -289,7 +318,7 @@ defineExpose({
 .timeline-track {
   position: relative;
   height: 70px;
-  margin-bottom: 16px;
+  margin-top: 3px;
   overflow-x: auto;
   overflow-y: hidden;
   padding: 0 18px;
@@ -395,20 +424,43 @@ defineExpose({
 }
 
 .current-event {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0;
   background: #f8f9fa;
-  border-radius: 8px;
-  padding: 10px 14px;
-  margin-bottom: 8px;
+  border-radius: 12px;
+  padding: 6px;
+  margin-bottom: 5px;
   flex-shrink: 0;
+}
+
+/* Let the tallest event at this width reserve space for every timeline step. */
+.summary-stack {
+  display: grid;
+  width: 100%;
+}
+
+.event-summary {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  min-width: 0;
+}
+
+.event-summary.summary-active {
+  visibility: visible;
+}
+
+.current-event .event-location,
+.current-event .event-date {
+  overflow-wrap: anywhere;
 }
 
 .current-event .event-title {
   font-size: 0.85rem;
   font-weight: 600;
   color: #1a1a1a;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   margin-bottom: 2px;
 }
 
@@ -425,13 +477,29 @@ defineExpose({
 
 .timeline-controls {
   display: flex;
-  gap: 8px;
-  padding-top: 8px;
+  gap: 4px;
+}
+
+.timeline-disclosures {
+  display: none;
+  margin-top: 6px;
+}
+
+.track-toggle {
+  border: 1px solid #d7dce2;
+  border-radius: 5px;
+  background: white;
+  padding: 4px 8px;
+  color: #374151;
+  font-size: 0.75rem;
+  cursor: pointer;
 }
 
 .control-btn {
   flex: 1;
-  padding: 10px 12px;
+  min-width: 0;
+  white-space: nowrap;
+  padding: 6px 4px;
   border: 1px solid #e0e0e0;
   background: white;
   border-radius: 8px;
@@ -469,9 +537,32 @@ defineExpose({
   color: white;
 }
 
-@media (max-width: 768px) {
+@container (max-width: 420px) {
+  .control-btn .btn-label {
+    display: none;
+  }
+}
+
+@media (max-width: 768px), (max-height: 500px) and (max-width: 1000px) {
+  .timeline-slider-container {
+    padding: 5px 10px 6px;
+  }
+
   .timeline-header {
+    display: none;
+  }
+
+  .current-event {
     margin-bottom: 4px;
+    line-height: 1.25;
+  }
+
+  .control-btn {
+    padding-block: 5px;
+  }
+
+  .timeline-disclosures {
+    display: block;
   }
 
   .event-label {
@@ -492,8 +583,13 @@ defineExpose({
   }
 
   .timeline-track {
+    display: none;
     height: 58px;
     padding: 0 14px;
+  }
+
+  .timeline-track.track-open {
+    display: block;
   }
 
   .timeline-range {

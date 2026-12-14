@@ -24,8 +24,23 @@
           :active-event-id="selectedEvent?.event_id"
           @change="onTimelineChange"
           class="timeline-section"
-        />
-        <LayerControl 
+        >
+          <template #event-actions="{ event }">
+            <div class="event-summary-actions">
+            <button ref="detailsButton" type="button" class="event-details-trigger" :aria-expanded="showEventDetails"
+              aria-controls="event-view" @click="showEventDetails ? closeEventDetails() : openEventDetails(event)">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="5" y="3" width="14" height="18" rx="2" />
+                <path d="M9 8h6m-6 4h6m-6 4h4" />
+              </svg>
+              Event details
+            </button>
+              <button type="button" class="event-details-trigger" @click="toggleEventVisibility(event)">{{ mappedEvent ? 'Hide from map' : 'Show on map' }}</button>
+            </div>
+          </template>
+        </TimelineSlider>
+        <LayerControl
           :layers="mapLayers" 
           @toggle="onLayerToggle"
           @opacity="onOpacityChange"
@@ -34,31 +49,73 @@
         />
       </aside>
 
-      <main class="webgis-map-area">
-        <div 
-          ref="mapContainer" 
-          class="map-container" 
-          role="application" 
-          aria-label="Interactive map of Palestine"
-        ></div>
-        
-        <div v-if="selectedEvent" class="event-info-panel">
-          <button 
-            class="close-btn" 
-            @click="clearSelectedEvent"
-            aria-label="Close event details"
-          >
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
-          <div class="event-content">
-            <div class="event-header">
-              <h3>{{ selectedEvent.title }}</h3>
-              <span v-if="selectedEvent.title_ar" class="arabic-title">{{ selectedEvent.title_ar }}</span>
+      <main class="webgis-workspace" :class="{ 'show-event-details': showEventDetails }">
+        <div id="map-view" class="webgis-map-area">
+          <div
+            ref="mapContainer"
+            class="map-container"
+            role="application"
+            aria-label="Interactive map of Palestine"
+          ></div>
+
+          <details class="legend">
+            <summary><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2" /><path d="m2 13 3-2 3 2m4-7h9m-9 6h9m-9 6h9" /><rect x="3" y="16" width="4" height="4" rx=".5" /></svg>Legend</summary>
+            <div class="legend-items">
+              <div class="legend-item">
+                <span class="legend-marker city"></span>
+                <span>Major Cities</span>
+              </div>
+              <div v-if="selectedSites.some(site => site.siteType !== 'evacuated-settlement')" class="legend-item">
+                <span class="legend-marker village"></span>
+                <span>Affected Sites</span>
+              </div>
+              <div v-if="selectedSites.some(site => site.siteType === 'evacuated-settlement')" class="legend-item">
+                <span class="legend-marker settlement"></span>
+                <span>Evacuated Settlements</span>
+              </div>
+              <div v-if="mappedEvent?.coordinates" class="legend-item">
+                <span class="legend-marker event selected-event"></span>
+                <span>Selected Event</span>
+              </div>
+              <div v-if="mappedEvent && EVENT_REGIONS[mappedEvent.event_id]?.some(id => regionFeatures[id])" class="legend-item">
+                <span class="legend-marker region"></span>
+                <span>Impacted Area</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-marker border"></span>
+                <span>Palestine Border</span>
+              </div>
+              <template v-for="layer in visibleLegendLayers" :key="layer.id">
+                <div v-for="[label, shape, color] in overlaySymbols[layer.id] || [[layer.name, '', '']]" :key="label" class="legend-item">
+                  <span v-if="shape" class="overlay-symbol" :class="shape" :style="{ color, opacity: layer.opacity / 100 }"></span>
+                  <span>{{ label }}{{ layer.selectedYear ? ' · ' + layer.selectedYear : '' }}</span>
+                </div>
+              </template>
             </div>
-            <p class="event-date">{{ formatEventDate(selectedEvent) }}</p>
+          </details>
+        </div>
+
+        <aside v-if="selectedEvent && showEventDetails" id="event-view" class="event-info-panel"
+          :class="{ 'reader-expanded': readerExpanded }" aria-labelledby="event-panel-title"
+          @keydown.esc.stop="closeEventDetails">
+          <div class="event-panel-actions">
+            <button type="button" class="expand-reader summary-action" :aria-pressed="readerExpanded"
+              @click="readerExpanded = !readerExpanded">{{ readerExpanded ? 'Show more map' : 'Expand details' }}</button>
+            <button ref="detailsCloseButton" type="button" class="close-btn" @click="closeEventDetails" aria-label="Close event details">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+          <div :key="selectedEvent.event_id" class="event-content" role="region" aria-label="Event description and sources" tabindex="0">
+          <header class="event-header">
+            <div>
+              <h3 id="event-panel-title">{{ selectedEvent.title }}</h3>
+              <span v-if="selectedEvent.title_ar" class="arabic-title" lang="ar" dir="rtl">{{ selectedEvent.title_ar }}</span>
+              <p class="event-date">{{ formatEventDate(selectedEvent) }}</p>
+            </div>
+          </header>
             <p class="event-description">{{ selectedEvent.description }}</p>
             <div class="event-meta" v-if="selectedEvent.casualties || selectedEvent.refugees_created || selectedEvent.villages_destroyed">
               <span v-if="selectedEvent.casualties" class="meta-badge danger">
@@ -77,7 +134,7 @@
                 <li v-for="source in selectedEvent.sources" :key="source.url">
                   <a :href="source.url" target="_blank" rel="noopener" class="source-link">
                     {{ source.name }}
-                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                       <polyline points="15,3 21,3 21,9"></polyline>
                       <line x1="10" y1="14" x2="21" y2="3"></line>
@@ -87,44 +144,14 @@
               </ul>
             </div>
           </div>
-        </div>
-
-        <div class="legend">
-          <div class="legend-title">Legend</div>
-          <div class="legend-items">
-            <div class="legend-item">
-              <span class="legend-marker city"></span>
-              <span>Major Cities</span>
-            </div>
-            <div class="legend-item">
-              <span class="legend-marker village"></span>
-              <span>Affected Sites</span>
-            </div>
-            <div class="legend-item">
-              <span class="legend-marker settlement"></span>
-              <span>Evacuated Settlements</span>
-            </div>
-            <div v-if="historicalEventsLayer?.visible || selectedEvent" class="legend-item">
-              <span class="legend-marker event" :class="{ 'selected-event': !historicalEventsLayer?.visible }"></span>
-              <span>{{ historicalEventsLayer?.visible ? 'Historical Events' : 'Selected Event' }}</span>
-            </div>
-            <div class="legend-item">
-              <span class="legend-marker region"></span>
-              <span>Impacted Area</span>
-            </div>
-            <div class="legend-item">
-              <span class="legend-marker border"></span>
-              <span>Palestine Border</span>
-            </div>
-          </div>
-        </div>
+        </aside>
       </main>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted } from 'vue'
+import { computed, nextTick, ref, onMounted, onUnmounted } from 'vue'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import TimelineSlider from './TimelineSlider.vue'
@@ -223,6 +250,26 @@ const timelineEvents = ref<TimelineEvent[]>(events.map(e => ({
 })))
 
 const selectedEvent = ref<TimelineEvent | null>(null)
+const eventVisibility = ref<boolean | null>(null)
+const mappedEvent = computed(() => eventVisibility.value ? selectedEvent.value : null)
+const showEventDetails = ref(false)
+const readerExpanded = ref(false)
+const detailsButton = ref<HTMLButtonElement | null>(null)
+const detailsCloseButton = ref<HTMLButtonElement | null>(null)
+
+const openEventDetails = async (event: TimelineEvent) => {
+  selectedEvent.value = event
+  showEventDetails.value = true
+  await nextTick()
+  detailsCloseButton.value?.focus()
+}
+
+const closeEventDetails = async () => {
+  showEventDetails.value = false
+  readerExpanded.value = false
+  await nextTick()
+  detailsButton.value?.focus()
+}
 
 interface HistoricalLayerMeta {
   url: string
@@ -344,6 +391,27 @@ const mapLayers = ref<MapLayer[]>([
   }
 ])
 
+const visibleLegendLayers = computed(() => mapLayers.value.filter(layer => layer.visible && layer.opacity > 0))
+const selectedSites = computed(() => mappedEvent.value
+  ? store.allVillages.filter(site => site.eventId === mappedEvent.value!.event_id)
+  : [])
+const overlaySymbols: Record<string, [string, string, string][]> = {
+  [HISTORICAL_EVENTS_LAYER]: [['Historical Events', 'point', '#1976D2']],
+  'refugee-camps': [['UNRWA Refugee Camps', 'point', '#7B1FA2']],
+  'green-line': [['1949 Armistice (Green Line)', 'dashed', '#2E7D32']],
+  'east-jerusalem-boundary': [['East Jerusalem Municipal Boundary', 'dashed', '#6A1B9A']],
+  'separation-wall': [['Separation Wall', 'line', '#B71C1C']],
+  'un-partition-1947': [
+    ['1947 · Arab State', 'area', '#E65100'], ['1947 · Jewish State', 'area', '#1565C0'],
+    ['1947 · International State', 'area', '#43A047']
+  ],
+  'oslo-areas': [
+    ['Oslo Area A', 'area', '#2E7D32'], ['Oslo Area B', 'area', '#F9A825'], ['Oslo Area C', 'area', '#C62828'],
+    ['Oslo · East Jerusalem', 'area', '#6A1B9A'], ['Oslo · H1', 'area', '#00838F'],
+    ['Oslo · H2', 'area', '#D84315'], ['Oslo · Nature Reserve', 'area', '#558B2F']
+  ]
+}
+
 const historicalEventsLayer = computed(() => mapLayers.value.find(layer => layer.id === HISTORICAL_EVENTS_LAYER))
 
 const MARKER_SIZES = {
@@ -370,7 +438,7 @@ const formatEventDate = (event: TimelineEvent): string => {
 }
 
 const updateEventMarkers = () => {
-  const activeEventId = selectedEvent.value?.event_id
+  const activeEventId = mappedEvent.value?.event_id
   const layer = historicalEventsLayer.value
   const opacity = layer?.visible ? layer.opacity / 100 : 0
 
@@ -492,12 +560,6 @@ const clearEventRegion = () => {
   regionPointMarkers.value.forEach(m => m.remove())
   regionPointMarkers.value = []
   clearVillages()
-}
-
-const clearSelectedEvent = () => {
-  selectedEvent.value = null
-  clearEventRegion()
-  updateEventMarkers()
 }
 
 const SITE_TYPE_LABELS: Record<string, string> = {
@@ -738,22 +800,8 @@ const showEventRegion = (eventId: string) => {
 }
 
 const getMapPadding = () => {
-  if (window.innerWidth < 768) {
-    return {
-      top: Math.round(window.innerHeight * 0.1),
-      bottom: Math.round(window.innerHeight * 0.27),
-      left: 20,
-      right: Math.round(window.innerWidth * 0.32)
-    }
-  }
-  const width = mapContainer.value?.clientWidth ?? window.innerWidth
-  const height = mapContainer.value?.clientHeight ?? window.innerHeight
-  return {
-    top: Math.min(40, Math.round(height * 0.1)),
-    bottom: Math.min(140, Math.round(height * 0.27)),
-    left: Math.min(200, Math.round(width * 0.2)),
-    right: Math.min(380, Math.round(width * 0.35))
-  }
+  const { clientWidth = 0, clientHeight = 0 } = mapContainer.value ?? {}
+  return Math.min(48, Math.round(Math.min(clientWidth, clientHeight) * 0.12))
 }
 
 const fitMapToRegions = (eventId: string) => {
@@ -783,20 +831,33 @@ const fitMapToRegions = (eventId: string) => {
 
   map.fitBounds([[minLng, minLat], [maxLng, maxLat]], {
     padding: getMapPadding(),
-    duration: 1500,
-    essential: true
+    duration: 1500
   })
+}
+
+const renderMappedEvent = () => {
+  updateEventMarkers()
+  if (!map?.getSource('event-region')) return
+  const event = mappedEvent.value
+  if (event?.coordinates) {
+    fitMapToRegions(event.event_id)
+    showEventRegion(event.event_id)
+  } else {
+    clearEventRegion()
+  }
 }
 
 const onTimelineChange = (event: TimelineEvent) => {
   selectedEvent.value = event
+  eventVisibility.value ??= true
   timelineSliderRef.value?.syncIndex(event.event_id)
-  updateEventMarkers()
-  
-  if (map && event.coordinates) {
-    fitMapToRegions(event.event_id)
-    showEventRegion(event.event_id)
-  }
+  renderMappedEvent()
+}
+
+const toggleEventVisibility = (event: TimelineEvent) => {
+  eventVisibility.value = !mappedEvent.value
+  selectedEvent.value = event
+  renderMappedEvent()
 }
 
 const EAST_JERUSALEM_ZONE = 'Israeli Declared East Jerusalem'
@@ -953,12 +1014,17 @@ const createEventMarker = (event: TimelineEvent, isSelected: boolean = false) =>
   const sh = Math.round(h * scale)
   const color = isSelected ? '#FF6D00' : '#1976D2'
 
-  const el = document.createElement('div')
+  const el = document.createElement('button')
+  el.type = 'button'
+  el.setAttribute('aria-label', event.title)
   el.className = `marker-icon marker-event${isSelected ? ' pulse-active' : ''}`
   el.dataset.type = 'event'
   el.dataset.eventId = event.event_id
   el.style.cssText = `
     cursor: pointer;
+    background: transparent;
+    border: 0;
+    padding: 0;
     filter: drop-shadow(0 2px 6px rgba(0,0,0,0.3));
     z-index: ${isSelected ? 10 : 1};
     line-height: 0;
@@ -1006,12 +1072,13 @@ const addMarkers = () => {
 
   timelineEvents.value.forEach(event => {
     if (event.coordinates) {
-      const isSelected = selectedEvent.value?.event_id === event.event_id
+      const isSelected = mappedEvent.value?.event_id === event.event_id
       const el = createEventMarker(event, isSelected)
       const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
         .setLngLat([event.coordinates[1], event.coordinates[0]])
         .addTo(map!)
       el.addEventListener('click', () => {
+        eventVisibility.value = true
         onTimelineChange(event)
       })
       markersRef.events.set(event.event_id, marker)
@@ -1433,7 +1500,7 @@ onMounted(() => {
 
     await dataReady
 
-    if (selectedEvent.value) onTimelineChange(selectedEvent.value)
+    if (selectedEvent.value) renderMappedEvent()
     else if (timelineEvents.value[0]) fitMapToRegions(timelineEvents.value[0].event_id)
   })
 
@@ -1453,6 +1520,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   background: #f8f9fa;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
@@ -1544,46 +1612,48 @@ onUnmounted(() => {
 }
 
 .webgis-content {
-  display: flex;
+  display: grid;
+  grid-template-columns: clamp(270px, 26vw, 320px) minmax(0, 1fr);
   flex: 1;
-  overflow: hidden;
+  min-height: 0;
 }
 
 .webgis-sidebar {
-  width: 340px;
-  background: white;
-  border-right: 1px solid #e8e8e8;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
-  box-shadow: 2px 0 8px rgba(0,0,0,0.03);
+  background: white;
+  border-right: 1px solid #e8e8e8;
 }
 
 .timeline-section {
+  flex: none;
   border-bottom: 1px solid #e8e8e8;
 }
 
 .layers-section {
-  flex: none;
-}
-
-.webgis-sidebar {
-  width: 340px;
-  background: white;
-  border-right: 1px solid #e8e8e8;
-  display: flex;
-  flex-direction: column;
+  min-height: 0;
+  flex: 1;
   overflow-y: auto;
-  box-shadow: 2px 0 8px rgba(0,0,0,0.03);
 }
 
-.layers-section {
-  flex: none;
+.webgis-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.webgis-workspace.show-event-details {
+  grid-template-columns: minmax(0, 1fr) clamp(270px, 29vw, 380px);
 }
 
 .webgis-map-area {
-  flex: 1;
   position: relative;
+  min-width: 0;
+  min-height: 0;
   background: #e8e8e8;
 }
 
@@ -1593,21 +1663,80 @@ onUnmounted(() => {
 }
 
 .event-info-panel {
-  position: absolute;
-  bottom: 24px;
-  right: 24px;
-  width: 360px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
   background: white;
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+  border-inline-start: 1px solid #e8e8e8;
   overflow: hidden;
-  z-index: 1000;
+}
+
+.event-summary-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-self: stretch;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.event-details-trigger {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 1px solid #cbd3dc;
+  border-radius: 6px;
+  background: white;
+  color: #374151;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.event-details-trigger:hover:enabled,
+.event-details-trigger[aria-expanded='true'] {
+  background: #edf4fb;
+}
+
+.summary-action {
+  flex: none;
+  border: 1px solid #d7dce2;
+  border-radius: 5px;
+  background: white;
+  padding: 4px 8px;
+  color: #374151;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.summary-action[aria-expanded='true'],
+.summary-action:hover {
+  background: #edf4fb;
+}
+
+.event-panel-actions .close-btn { margin-inline-start: auto; }
+
+.event-panel-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 16px;
+  border-bottom: 1px solid #eee;
+}
+
+.expand-reader {
+  display: none;
 }
 
 .event-info-panel .close-btn {
-  position: absolute;
-  top: 12px;
-  right: 12px;
+  flex: none;
   background: #f5f5f5;
   border: none;
   border-radius: 50%;
@@ -1619,7 +1748,6 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   transition: all 0.2s ease;
-  z-index: 1;
 }
 
 .event-info-panel .close-btn:hover {
@@ -1628,11 +1756,22 @@ onUnmounted(() => {
 }
 
 .event-content {
-  padding: 20px;
+  min-height: 0;
+  padding: 12px 16px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
 }
 
 .event-header {
-  margin-bottom: 8px;
+  display: flex;
+  flex-shrink: 0;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid #eee;
+  overflow-wrap: anywhere;
 }
 
 .event-info-panel h3 {
@@ -1640,7 +1779,6 @@ onUnmounted(() => {
   color: #1a1a1a;
   font-size: 1.1rem;
   font-weight: 600;
-  padding-right: 40px;
 }
 
 .arabic-title {
@@ -1652,13 +1790,13 @@ onUnmounted(() => {
 .event-date {
   color: #888;
   font-size: 0.85rem;
-  margin-bottom: 12px;
+  margin: 4px 0 0;
 }
 
 .event-description {
   color: #444;
   line-height: 1.6;
-  margin-bottom: 16px;
+  margin: 0 0 16px;
   font-size: 0.9rem;
 }
 
@@ -1725,24 +1863,37 @@ onUnmounted(() => {
   text-decoration: underline;
 }
 
-.legend {
-  position: absolute;
-  bottom: 24px;
-  left: 24px;
-  background: white;
-  border-radius: 10px;
-  padding: 14px 18px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-  z-index: 1000;
+.source-link svg {
+  flex: none;
 }
 
-.legend-title {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #888;
-  margin-bottom: 10px;
+.legend {
+  position: absolute;
+  bottom: 36px;
+  left: 10px;
+  max-height: calc(100% - 46px);
+  overflow-y: auto;
+  background: white;
+  border-radius: 8px;
+  padding: 7px 10px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  z-index: 10;
+}
+
+.legend summary::-webkit-details-marker { display: none; }
+
+.legend summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #374151;
+  font-size: 0.8rem;
   font-weight: 600;
+  cursor: pointer;
+}
+
+.legend[open] summary {
+  margin-bottom: 8px;
 }
 
 .legend-items {
@@ -1766,6 +1917,12 @@ onUnmounted(() => {
   border: 2px solid white;
   box-shadow: 0 1px 3px rgba(0,0,0,0.2);
 }
+
+.overlay-symbol { width: 14px; flex: none; }
+.overlay-symbol.point { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.overlay-symbol.area { height: 10px; border-radius: 2px; background: currentColor; }
+.overlay-symbol.line { border-top: 2px solid; }
+.overlay-symbol.dashed { border-top: 2px dashed; }
 
 .legend-marker.city {
   background: #2E7D32;
@@ -1852,152 +2009,115 @@ onUnmounted(() => {
   padding-bottom: 10px;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1199px), (max-height: 500px) {
+  .webgis-workspace.show-event-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .webgis-map-area,
+  .event-info-panel {
+    grid-area: 1 / 1;
+  }
+
+  .event-info-panel {
+    align-self: end;
+    z-index: 20;
+    max-height: 60%;
+    width: min(100%, 38rem);
+    justify-self: center;
+    border: 1px solid #e8e8e8;
+    border-radius: 10px 10px 0 0;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.12);
+  }
+
+  .event-info-panel.reader-expanded {
+    max-height: 100%;
+    height: 100%;
+  }
+
+  .expand-reader {
+    display: inline-flex;
+    justify-content: center;
+    min-width: 8.25rem;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 768px), (max-height: 500px) and (max-width: 1000px) {
+  .webgis-content {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .webgis-workspace {
+    grid-area: 1 / 1;
+  }
+
   .webgis-sidebar {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    width: 100%;
-    max-height: 25vh;
-    overflow-y: auto;
-    z-index: 100;
+    grid-area: 2 / 1;
+    max-height: 50vh;
+    max-height: 50dvh;
     border-right: none;
     border-top: 1px solid #e8e8e8;
   }
 
-  .webgis-map-area {
-    position: relative;
+  .event-header {
+    padding: 6px 10px 5px;
   }
 
-  .event-info-panel {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 25vh;
-    width: 30%;
-    padding: 10px;
-    overflow-y: auto;
-    border-radius: 0;
-    margin: 0;
-    display: block;
-    background: white;
-    box-shadow: -4px 0 12px rgba(0,0,0,0.08);
-    z-index: 50;
+  .event-info-panel h3 {
+    font-size: 0.94rem;
   }
 
-  .event-info-panel .close-btn {
-    position: static;
-    float: right;
-    margin-left: 6px;
-  }
-
-  .event-info-panel .event-content {
-    display: block;
-    padding: 0 4px;
-  }
-
-  .event-info-panel .event-header h3 {
-    font-size: 0.85rem;
-    margin: 0 0 4px 0;
-  }
-
-  .event-info-panel .event-header .arabic-title {
+  .event-date,
+  .arabic-title {
     font-size: 0.75rem;
-    margin: 0 0 2px 0;
   }
 
-  .event-info-panel .event-date {
-    font-size: 0.72rem;
-    margin: 0 0 6px 0;
-    color: #888;
+  .event-panel-actions {
+    padding: 4px 10px;
   }
 
-  .event-info-panel .event-description {
-    font-size: 0.72rem;
-    line-height: 1.4;
-    margin: 0 0 8px 0;
-    color: #444;
-    word-break: break-word;
-    hyphens: auto;
+  .event-content {
+    padding: 8px 10px 10px;
   }
+}
 
-  .event-info-panel .event-meta {
-    margin-bottom: 6px;
-  }
-
-  .event-info-panel .event-meta .meta-badge {
-    font-size: 0.7rem;
-  }
-
-  .event-info-panel .event-sources {
-    font-size: 0.68rem;
-  }
-
-  .event-info-panel .event-sources strong {
-    font-size: 0.7rem;
-    display: block;
-    margin-bottom: 4px;
-  }
-
-  .event-info-panel .event-sources li {
-    margin-bottom: 3px;
-  }
-
-  .legend {
-    bottom: auto;
-    top: 8px;
-    left: 8px;
-    padding: 6px 9px;
-  }
-
-  .legend-title {
-    font-size: 0.55rem;
-    margin-bottom: 3px;
-  }
-
-  .legend-item {
-    font-size: 0.65rem;
-    gap: 3px;
-  }
-
-  .legend-marker {
-    width: 8px;
-    height: 8px;
-  }
-
-  .legend-marker.region,
-  .legend-marker.border {
-    width: 9px;
-    height: 7px;
-  }
-
-  .legend-marker {
-    border-width: 1px;
-  }
-
-  .legend-marker.village {
-    border-width: 1px;
-  }
-
-  .legend-marker.border {
-    border-width: 1.5px;
-  }
-
+@media (max-width: 768px), (max-height: 560px) {
   .header-content {
-    padding: 0.2rem 0.6rem 0.15rem 0.6rem;
+    padding: 5px 12px;
   }
 
   .header-title-en {
-    font-size: clamp(0.7rem, 2.2vw, 0.85rem);
+    font-size: clamp(0.85rem, 2.8vw, 1.15rem);
   }
 
   .header-title-ar {
-    font-size: clamp(0.6rem, 1.8vw, 0.75rem);
+    font-size: 0.8rem;
   }
 
   .header-subtitle {
-    font-size: clamp(0.45rem, 1.5vw, 0.6rem);
+    font-size: 0.7rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  .webgis-content {
+    grid-template-columns: clamp(230px, 34vw, 285px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .webgis-sidebar {
+    grid-area: 1 / 1;
+    max-height: none;
+    overflow-y: auto;
+  }
+
+  .layers-section {
+    flex: 1 0 8rem;
+  }
+
+  .webgis-workspace {
+    grid-area: 1 / 2;
   }
 }
 </style>

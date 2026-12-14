@@ -21,9 +21,7 @@
             :aria-controls="`layer-options-${layer.id}`"
             @click="expandedLayerId = expandedLayerId === layer.id ? null : layer.id"
           >
-            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-              <path d="m4 6 4 4 4-4" />
-            </svg>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </button>
         </div>
 
@@ -34,7 +32,8 @@
           </p>
           <label v-if="layer.years" class="layer-setting">
             <span>Map year</span>
-            <select :value="layer.selectedYear" @change="selectYear(layer, Number(($event.target as HTMLSelectElement).value))">
+            <select class="year-picker" :value="layer.selectedYear"
+              @change="selectYear(layer, Number(($event.target as HTMLSelectElement).value))">
               <option v-for="year in layer.years" :key="year" :value="year">{{ year }}</option>
             </select>
           </label>
@@ -53,7 +52,7 @@
     </div>
 
     <details class="source-info">
-      <summary>Layer sources</summary>
+      <summary><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14" /></svg>Layer sources</summary>
       <ul>
         <li><a href="https://palopenmaps.org" target="_blank" rel="noopener">Palestine Open Maps</a></li>
         <li><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap Positron</a></li>
@@ -298,6 +297,17 @@ const resetLayers = () => {
   accent-color: #1976d2;
 }
 
+.year-picker {
+  min-height: 30px;
+  padding: 3px 8px;
+  border: 1px solid #c9d4df;
+  border-radius: 6px;
+  background-color: white;
+  color: #374151;
+  font: inherit;
+  cursor: pointer;
+}
+
 .layer-actions {
   display: flex;
   flex-wrap: wrap;
@@ -322,7 +332,12 @@ const resetLayers = () => {
   font-size: 0.75rem;
 }
 
+.source-info summary::-webkit-details-marker { display: none; }
+
 .source-info summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   cursor: pointer;
 }
 
