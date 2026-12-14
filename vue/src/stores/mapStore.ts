@@ -105,10 +105,12 @@ export const useMapStore = defineStore('map', () => {
       allVillages.value = geojson.features.map((f: any) => ({
         id: f.properties.id,
         name: f.properties.name,
+        nameAr: f.properties.nameAr,
         coordinates: [f.geometry.coordinates[1], f.geometry.coordinates[0]] as [number, number],
         year: f.properties.year,
         fate: f.properties.fate,
         eventId: f.properties.eventId,
+        siteType: f.properties.siteType || 'village',
         type: 'village' as const
       }))
       villagesLoaded.value = true

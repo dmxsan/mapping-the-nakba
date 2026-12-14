@@ -97,7 +97,11 @@
             </div>
             <div class="legend-item">
               <span class="legend-marker village"></span>
-              <span>Affected Villages</span>
+              <span>Affected Sites</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-marker settlement"></span>
+              <span>Evacuated Settlements</span>
             </div>
             <div class="legend-item">
               <span class="legend-marker event"></span>
@@ -435,6 +439,15 @@ const clearSelectedEvent = () => {
   updateMarkerHighlight('')
 }
 
+const SITE_TYPE_LABELS: Record<string, string> = {
+  village: 'Village',
+  city: 'City',
+  camp: 'Refugee Camp',
+  neighborhood: 'Neighborhood',
+  infrastructure: 'Infrastructure',
+  'evacuated-settlement': 'Evacuated Israeli Settlement'
+}
+
 const addVillageLayers = () => {
   if (!map || map.getSource('village-clusters')) return
   
@@ -454,7 +467,7 @@ const addVillageLayers = () => {
     paint: {
       'circle-color': '#C62828',
       'circle-opacity': 0.85,
-      'circle-radius': ['step', ['get', 'point_count'], 18, 5, 24, 10, 32, 20, 42],
+      'circle-radius': ['step', ['get', 'point_count'], 16, 10, 21, 30, 27, 100, 34],
       'circle-stroke-color': '#ffffff',
       'circle-stroke-width': 2
     }
@@ -491,27 +504,60 @@ const addVillageLayers = () => {
       'circle-stroke-color': '#ffffff'
     }
   })
+
+  map.addSource('evacuated-settlements', {
+    type: 'geojson',
+    data: { type: 'FeatureCollection', features: [] }
+  })
+
+  map.addLayer({
+    id: 'evacuated-settlement-point',
+    type: 'circle',
+    source: 'evacuated-settlements',
+    paint: {
+      'circle-color': '#607D8B',
+      'circle-radius': 6,
+      'circle-stroke-width': 2,
+      'circle-stroke-color': '#ffffff'
+    }
+  })
 }
 
 const showVillages = (eventId: string) => {
   if (!map) return
   
   const linked = store.allVillages.filter(v => v.eventId === eventId)
-  const source = map.getSource('village-clusters') as maplibregl.GeoJSONSource | undefined
-  if (!source) return
+  const palestinianSites = linked.filter(v => v.siteType !== 'evacuated-settlement')
+  const settlementSites = linked.filter(v => v.siteType === 'evacuated-settlement')
 
-  const features: GeoJSON.Feature[] = linked.map(v => ({
+  const toFeature = (v: typeof linked[number]): GeoJSON.Feature => ({
     type: 'Feature',
     geometry: { type: 'Point', coordinates: [v.coordinates[1], v.coordinates[0]] },
-    properties: { name: v.name, fate: v.fate, year: v.year }
-  }))
-
-  source.setData({ type: 'FeatureCollection', features })
-
-  // Show layers
-  ;['village-cluster-circle', 'village-cluster-count', 'village-point'].forEach(id => {
-    if (map!.getLayer(id)) map!.setLayoutProperty(id, 'visibility', 'visible')
+    properties: {
+      name: v.name,
+      nameAr: v.nameAr || '',
+      fate: v.fate,
+      year: v.year,
+      siteType: v.siteType
+    }
   })
+
+  const villageSource = map.getSource('village-clusters') as maplibregl.GeoJSONSource | undefined
+  if (villageSource) {
+    villageSource.setData({ type: 'FeatureCollection', features: palestinianSites.map(toFeature) })
+  }
+  const villageVis = palestinianSites.length > 0 ? 'visible' : 'none'
+  ;['village-cluster-circle', 'village-cluster-count', 'village-point'].forEach(id => {
+    if (map!.getLayer(id)) map!.setLayoutProperty(id, 'visibility', villageVis)
+  })
+
+  const settlementSource = map.getSource('evacuated-settlements') as maplibregl.GeoJSONSource | undefined
+  if (settlementSource) {
+    settlementSource.setData({ type: 'FeatureCollection', features: settlementSites.map(toFeature) })
+  }
+  if (map.getLayer('evacuated-settlement-point')) {
+    map.setLayoutProperty('evacuated-settlement-point', 'visibility', settlementSites.length > 0 ? 'visible' : 'none')
+  }
 }
 
 const clearVillages = () => {
@@ -521,9 +567,13 @@ const clearVillages = () => {
   if (source) {
     source.setData({ type: 'FeatureCollection', features: [] })
   }
+  const settlementSource = map.getSource('evacuated-settlements') as maplibregl.GeoJSONSource | undefined
+  if (settlementSource) {
+    settlementSource.setData({ type: 'FeatureCollection', features: [] })
+  }
   
   // Hide layers
-  ;['village-cluster-circle', 'village-cluster-count', 'village-point'].forEach(id => {
+  ;['village-cluster-circle', 'village-cluster-count', 'village-point', 'evacuated-settlement-point'].forEach(id => {
     if (map!.getLayer(id)) map!.setLayoutProperty(id, 'visibility', 'none')
   })
 }
@@ -773,15 +823,23 @@ const addMarkers = () => {
   markersRef.cities.clear()
   markersRef.events.clear()
 
+  const CITY_REGION_LABELS: Record<string, string> = {
+    'historic-1948': 'Historic Palestinian City (1948)',
+    'west-bank': 'West Bank City',
+    gaza: 'Gaza Strip City'
+  }
+
   cities.forEach(city => {
     const el = createCityMarker(city)
+    const arHtml = city.nameAr ? ` <span style="color:#666; font-weight:normal;">(${city.nameAr})</span>` : ''
+    const regionLabel = (city.region && CITY_REGION_LABELS[city.region]) || 'Major City'
     const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
       .setLngLat([city.coordinates[1], city.coordinates[0]])
       .setPopup(
         new maplibregl.Popup({ offset: 25, className: 'custom-popup' }).setHTML(`
           <div style="font-family: system-ui, sans-serif; padding: 8px;">
-            <strong style="color: #1B5E20; font-size: 14px;">${city.name}</strong><br/>
-            <span style="font-size: 12px; color: #666;">Major City</span>
+            <strong style="color: #1B5E20; font-size: 14px;">${city.name}</strong>${arHtml}<br/>
+            <span style="font-size: 12px; color: #666;">${regionLabel}</span>
           </div>
         `)
       )
@@ -1020,13 +1078,28 @@ onMounted(() => {
       const props = e.features?.[0]?.properties
       if (!props) return
       const coords = (e.features![0].geometry as any).coordinates.slice()
+      const arHtml = props.nameAr ? ` <span style="color:#666; font-weight:normal;">(${props.nameAr})</span>` : ''
+      const typeLabel = SITE_TYPE_LABELS[props.siteType] || 'Site'
       new maplibregl.Popup({ offset: 25 })
         .setLngLat(coords)
-        .setHTML(`<strong style="color:#D32F2F">${props.name}</strong><br/><span style="color:#666">${props.fate} · ${props.year}</span>`)
+        .setHTML(`<strong style="color:#D32F2F">${props.name}</strong>${arHtml}<br/><span style="color:#666">${typeLabel} · ${props.fate} · ${props.year}</span>`)
         .addTo(map!)
     })
     map!.on('mouseenter', 'village-point', () => { if (map) map.getCanvas().style.cursor = 'pointer' })
     map!.on('mouseleave', 'village-point', () => { if (map) map.getCanvas().style.cursor = '' })
+
+    map!.on('click', 'evacuated-settlement-point', (e) => {
+      const props = e.features?.[0]?.properties
+      if (!props) return
+      const coords = (e.features![0].geometry as any).coordinates.slice()
+      const arHtml = props.nameAr ? ` <span style="color:#666; font-weight:normal;">(${props.nameAr})</span>` : ''
+      new maplibregl.Popup({ offset: 25 })
+        .setLngLat(coords)
+        .setHTML(`<strong style="color:#455A64">${props.name}</strong>${arHtml}<br/><span style="color:#666">Evacuated Israeli Settlement · ${props.fate} · ${props.year}</span>`)
+        .addTo(map!)
+    })
+    map!.on('mouseenter', 'evacuated-settlement-point', () => { if (map) map.getCanvas().style.cursor = 'pointer' })
+    map!.on('mouseleave', 'evacuated-settlement-point', () => { if (map) map.getCanvas().style.cursor = '' })
 
     addMarkers()
 
@@ -1378,6 +1451,12 @@ onUnmounted(() => {
 .legend-marker.village {
   background: #D32F2F;
   border-radius: 50%;
+  border: 2px solid white;
+}
+
+.legend-marker.settlement {
+  background: #607D8B;
+  border-radius: 3px;
   border: 2px solid white;
 }
 

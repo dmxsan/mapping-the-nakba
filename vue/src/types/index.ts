@@ -19,20 +19,32 @@ export interface HistoricalEvent {
   sources: Source[]
 }
 
+export type SiteType =
+  | 'village'
+  | 'city'
+  | 'camp'
+  | 'neighborhood'
+  | 'infrastructure'
+  | 'evacuated-settlement'
+
 export interface City {
   id: string
   name: string
+  nameAr?: string
   coordinates: [number, number] // [lat, lng]
+  region?: 'historic-1948' | 'west-bank' | 'gaza'
   type: 'city'
 }
 
 export interface Village {
   id: string
   name: string
+  nameAr?: string
   coordinates: [number, number] // [lat, lng]
   year: number
   fate: string
   eventId: string
+  siteType: SiteType
   type: 'village'
 }
 

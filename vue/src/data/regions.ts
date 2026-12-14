@@ -13,7 +13,7 @@ export const EVENT_REGIONS: Record<string, string[]> = {
     'qalqilya-area',
     'gaza'
   ],
-  'gaza-disengagement-2005': ['gaza', 'jenin-area'],
+  'gaza-disengagement-2005': ['gaza', 'jenin-area', 'nablus-area'],
   'gaza-blockade-2007': ['gaza'],
   'operation-cast-lead-2008': ['gaza'],
   'operation-pillar-of-defense-2012': ['gaza'],

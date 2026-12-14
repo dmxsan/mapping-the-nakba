@@ -20,7 +20,7 @@ export function useSearch() {
   const filters = ref({
     types: ['city', 'village', 'event'] as Array<'city' | 'village' | 'event'>,
     dateFrom: 1947,
-    dateTo: 2024
+    dateTo: 2026
   })
   
   // Create searchable items from all data
@@ -44,7 +44,7 @@ export function useSearch() {
       items.push({
         id: village.id,
         name: village.name,
-        description: `Depopulated village (${village.year}) - ${village.fate}`,
+        description: `${village.siteType} (${village.year}) - ${village.fate}`,
         type: 'village',
         data: village,
         coordinates: village.coordinates
