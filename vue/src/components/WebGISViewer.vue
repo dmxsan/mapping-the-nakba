@@ -1006,7 +1006,8 @@ const swapHistoricalTiles = (year: number) => {
     layer.selectedYear = year
   }
 
-  if (!map) return
+  // Before map load, addRasterLayers will use the selected year.
+  if (!map?.getLayer('pom-historical')) return
   const styleLayers = map.getStyle()?.layers ?? []
   const idx = styleLayers.findIndex(l => l.id === 'pom-historical')
   const beforeId = idx !== -1 && idx + 1 < styleLayers.length ? styleLayers[idx + 1].id : undefined
