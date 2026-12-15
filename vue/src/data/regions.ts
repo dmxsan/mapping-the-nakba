@@ -32,6 +32,6 @@ export const EVENT_REGIONS: Record<string, string[]> = {
   'great-march-of-return-2018': ['gaza'],
   'escalation-2021': ['gaza', 'west-bank', 'jerusalem-area'],
   'gaza-genocide-2023': ['gaza'],
-  'west-bank-iron-wall-2023': ['jenin-area', 'tulkarm-area', 'nablus-area', 'tubas-area'],
+  'west-bank-iron-wall-2023': ['jenin-area', 'tulkarm-area', 'tubas-area'],
   'icj-occupation-opinion-2024': ['west-bank', 'jerusalem-area', 'gaza']
 }

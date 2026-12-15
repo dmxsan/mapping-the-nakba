@@ -84,15 +84,15 @@
               </div>
               <div v-if="mappedEvent?.coordinates" class="legend-item">
                 <span class="legend-marker event selected-event"></span>
-                <span>Selected Event</span>
+                <span>Event Reference Point</span>
               </div>
               <div v-if="mappedEvent && EVENT_REGIONS[mappedEvent.event_id]?.some(id => regionFeatures[id])" class="legend-item">
                 <span class="legend-marker region"></span>
-                <span>Impacted Area</span>
+                <span>Highlighted Region</span>
               </div>
               <div class="legend-item">
                 <span class="legend-marker border"></span>
-                <span>Palestine Border</span>
+                <span>Former Mandate Boundary</span>
               </div>
               <template v-for="layer in visibleLegendLayers" :key="layer.id">
                 <div v-for="[label, shape, color] in overlaySymbols[layer.id] || [[layer.name, '', '']]" :key="label" class="legend-item">
@@ -353,7 +353,7 @@ const mapLayers = ref<MapLayer[]>([
   },
   {
     id: 'east-jerusalem-boundary',
-    name: 'East Jerusalem Municipal Boundary',
+    name: 'Israeli-declared Jerusalem Municipal Boundary',
     year: 1967,
     url: '/data/layers/oslo-areas.geojson',
     visible: false,
@@ -418,7 +418,7 @@ const overlaySymbols: Record<string, [string, string, string][]> = {
   [MAJOR_CITIES_LAYER]: [['Major Cities', 'point', '#2E7D32']],
   'refugee-camps': [['UNRWA Refugee Camps', 'point', '#7B1FA2']],
   'green-line': [['1949 Armistice (Green Line)', 'dashed', '#2E7D32']],
-  'east-jerusalem-boundary': [['East Jerusalem Municipal Boundary', 'dashed', '#6A1B9A']],
+  'east-jerusalem-boundary': [['Israeli-declared Jerusalem Municipal Boundary', 'dashed', '#6A1B9A']],
   'separation-wall': [['Separation Wall', 'line', '#B71C1C']],
   'un-partition-1947': [
     ['1947 · Arab State', 'area', '#E65100'], ['1947 · Jewish State', 'area', '#1565C0'],
@@ -694,6 +694,11 @@ const showVillages = (eventId: string) => {
       nameAr: v.nameAr || '',
       fate: v.fate,
       year: v.year,
+      dateLabel: v.mandateDistrict
+        ? v.gazetteerEndDate ? `Gazetteer date ${v.gazetteerEndDate}` : 'Gazetteer date unavailable'
+        : String(v.year),
+      mandateDistrict: v.mandateDistrict ?? '',
+      mandateSubdistrict: v.mandateSubdistrict ?? '',
       siteType: v.siteType
     }
   })
@@ -1541,9 +1546,12 @@ onMounted(() => {
       const coords = (e.features![0].geometry as any).coordinates.slice()
       const arHtml = props.nameAr ? ` <span style="color:#666; font-weight:normal;">(${props.nameAr})</span>` : ''
       const typeLabel = SITE_TYPE_LABELS[props.siteType] || 'Site'
+      const districtLabel = props.mandateDistrict
+        ? `<br/>1945 district / subdistrict: ${props.mandateDistrict} / ${props.mandateSubdistrict}`
+        : ''
       new maplibregl.Popup({ offset: 25 })
         .setLngLat(coords)
-        .setHTML(`<strong style="color:#D32F2F">${props.name}</strong>${arHtml}<br/><span style="color:#666">${typeLabel} · ${props.fate} · ${props.year}</span>`)
+        .setHTML(`<strong style="color:#D32F2F">${props.name}</strong>${arHtml}<br/><span style="color:#666">${typeLabel} · ${props.fate} · ${props.dateLabel}${districtLabel}</span>`)
         .addTo(map!)
     })
     map!.on('mouseenter', 'village-point', () => { if (map) map.getCanvas().style.cursor = 'pointer' })

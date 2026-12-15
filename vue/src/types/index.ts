@@ -42,6 +42,9 @@ export interface Village {
   nameAr?: string
   coordinates: [number, number] // [lat, lng]
   year: number
+  gazetteerEndDate?: string | null
+  mandateDistrict?: string
+  mandateSubdistrict?: string
   fate: string
   eventId: string
   siteType: SiteType

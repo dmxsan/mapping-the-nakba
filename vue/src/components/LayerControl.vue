@@ -57,7 +57,8 @@
         <li><a href="https://palopenmaps.org" target="_blank" rel="noopener">Palestine Open Maps</a></li>
         <li><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap Positron</a></li>
         <li><a href="https://www.esri.com" target="_blank" rel="noopener">Esri World Imagery</a></li>
-        <li><a href="https://data.humdata.org/organization/ocha-opt" target="_blank" rel="noopener">UN OCHA OPT (Oslo &amp; Barrier)</a></li>
+        <li><a href="https://www.ochaopt.org/sites/default/files/ocha_opt_restricted_areas_in_west_bank_oslo_june_2010.pdf#page=1" target="_blank" rel="noopener">OCHA reference map (Oslo, Jerusalem &amp; barrier)</a></li>
+        <li><a href="https://github.com/dmxsan/mapping-the-nakba/blob/main/docs/event-evidence.md#how-to-read-the-boundaries" target="_blank" rel="noopener">Boundary and map pin evidence</a></li>
       </ul>
     </details>
   </div>
@@ -112,8 +113,7 @@ const getSourceName = (layer: MapLayer): string => {
   if (layer.id.includes('pom')) return 'POM'
   if (layer.id.includes('openfreemap')) return 'OpenFreeMap'
   if (layer.id.includes('esri')) return 'Esri'
-  if (layer.id === 'oslo-areas' || layer.id === 'separation-wall') return 'UN OCHA'
-  if (layer.id === 'east-jerusalem-boundary') return 'Israel-declared · UN OCHA'
+  if (layer.id === 'oslo-areas' || layer.id === 'separation-wall' || layer.id === 'east-jerusalem-boundary') return 'OCHA reference map'
   if (layer.id === 'green-line') return '1949 Armistice'
   if (layer.id === 'un-partition-1947') return 'UN Res. 181'
   if (layer.id === 'refugee-camps') return 'POM / UNRWA'
