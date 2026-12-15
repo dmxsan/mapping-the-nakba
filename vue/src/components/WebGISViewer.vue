@@ -58,7 +58,7 @@
             aria-label="Interactive map of Palestine"
           ></div>
 
-          <details class="legend">
+          <details class="legend" open>
             <summary><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2" /><path d="m2 13 3-2 3 2m4-7h9m-9 6h9m-9 6h9" /><rect x="3" y="16" width="4" height="4" rx=".5" /></svg>Legend</summary>
             <div class="legend-items">
               <div class="legend-item">
@@ -1183,6 +1183,20 @@ const configurePalestineLabels = () => {
     if (!map.getLayer(layerId)) continue
     const existing = map.getFilter(layerId) as maplibregl.ExpressionSpecification | undefined
     map.setFilter(layerId, (existing ? ['all', existing, excludeExpr] : excludeExpr) as maplibregl.FilterSpecification)
+  }
+
+  const excludedCities = ['Jerusalem']
+  const excludeCityExpr: maplibregl.ExpressionSpecification = [
+    'all',
+    ['!', ['in', ['coalesce', ['get', 'name_en'], ''], ['literal', excludedCities]]],
+    ['!', ['in', ['coalesce', ['get', 'name:latin'], ''], ['literal', excludedCities]]],
+    ['!', ['in', ['coalesce', ['get', 'name'], ''], ['literal', excludedCities]]]
+  ]
+
+  for (const cityLayerId of ['label_city_capital', 'label_city']) {
+    if (!map.getLayer(cityLayerId)) continue
+    const existing = map.getFilter(cityLayerId) as maplibregl.ExpressionSpecification | undefined
+    map.setFilter(cityLayerId, (existing ? ['all', existing, excludeCityExpr] : excludeCityExpr) as maplibregl.FilterSpecification)
   }
 
   for (const boundaryLayerId of ['boundary_2', 'boundary_3', 'boundary_disputed']) {
