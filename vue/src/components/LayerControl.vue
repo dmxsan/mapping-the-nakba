@@ -94,7 +94,7 @@ const expandedLayerId = ref<string | null>(null)
 const layerGroups = computed(() => {
   const byId = new Map(props.layers.map(layer => [layer.id, layer]))
   const groups = [
-    { name: 'Events & places', ids: ['historical-events', 'refugee-camps'] },
+    { name: 'Events & places', ids: ['historical-events', 'major-cities', 'refugee-camps'] },
     { name: 'Boundaries', ids: ['un-partition-1947', 'green-line', 'east-jerusalem-boundary', 'oslo-areas', 'separation-wall'] },
     { name: 'Imagery', ids: ['pom-historical', 'esri-satellite'] }
   ]

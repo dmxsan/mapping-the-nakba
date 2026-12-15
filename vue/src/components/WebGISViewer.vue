@@ -8,6 +8,19 @@
         <span class="flag-red"></span>
       </div>
       <div class="header-content">
+        <a
+          class="header-repo-link"
+          href="https://github.com/dmxsan/mapping-the-nakba"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="View source and contribute on GitHub"
+          title="View source &amp; contribute on GitHub"
+        >
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+            <path d="M12 1.5C6.2 1.5 1.5 6.2 1.5 12c0 4.64 3.01 8.57 7.18 9.96.52.1.72-.23.72-.5 0-.25-.01-.91-.01-1.78-2.92.63-3.54-1.41-3.54-1.41-.48-1.21-1.17-1.53-1.17-1.53-.95-.65.07-.64.07-.64 1.05.07 1.61 1.08 1.61 1.08.94 1.6 2.46 1.14 3.06.87.1-.68.37-1.14.67-1.4-2.33-.27-4.78-1.17-4.78-5.19 0-1.15.41-2.08 1.08-2.82-.11-.26-.47-1.33.1-2.78 0 0 .88-.28 2.89 1.08a10.05 10.05 0 0 1 5.26 0c2.01-1.36 2.89-1.08 2.89-1.08.57 1.45.21 2.52.1 2.78.67.74 1.08 1.67 1.08 2.82 0 4.03-2.46 4.92-4.8 5.18.38.32.72.97.72 1.95 0 1.41-.01 2.55-.01 2.9 0 .28.19.61.73.5A10.5 10.5 0 0 0 22.5 12c0-5.8-4.7-10.5-10.5-10.5Z" />
+          </svg>
+          <span class="repo-link-label">GitHub</span>
+        </a>
         <h1 class="header-title-ar">توثيق النّكبة المُستمرّة</h1>
         <h1 class="header-title-en">Documenting the Ongoing Nakba</h1>
         <div class="header-divider"></div>
@@ -61,10 +74,6 @@
           <details class="legend" open>
             <summary><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2" /><path d="m2 13 3-2 3 2m4-7h9m-9 6h9m-9 6h9" /><rect x="3" y="16" width="4" height="4" rx=".5" /></svg>Legend</summary>
             <div class="legend-items">
-              <div class="legend-item">
-                <span class="legend-marker city"></span>
-                <span>Major Cities</span>
-              </div>
               <div v-if="selectedSites.some(site => site.siteType !== 'evacuated-settlement')" class="legend-item">
                 <span class="legend-marker village"></span>
                 <span>Affected Sites</span>
@@ -313,6 +322,7 @@ const POM_LAYERS: Record<number, HistoricalLayerMeta> = {
 const POM_YEARS = Object.keys(POM_LAYERS).map(Number).sort((a, b) => a - b)
 const DEFAULT_POM_YEAR = 1945
 const HISTORICAL_EVENTS_LAYER = 'historical-events'
+const MAJOR_CITIES_LAYER = 'major-cities'
 
 const mapLayers = ref<MapLayer[]>([
   {
@@ -388,6 +398,14 @@ const mapLayers = ref<MapLayer[]>([
     url: '',
     visible: false,
     opacity: 100
+  },
+  {
+    id: MAJOR_CITIES_LAYER,
+    name: 'Major Cities',
+    year: '1948–Present',
+    url: '',
+    visible: true,
+    opacity: 100
   }
 ])
 
@@ -397,6 +415,7 @@ const selectedSites = computed(() => mappedEvent.value
   : [])
 const overlaySymbols: Record<string, [string, string, string][]> = {
   [HISTORICAL_EVENTS_LAYER]: [['Historical Events', 'point', '#1976D2']],
+  [MAJOR_CITIES_LAYER]: [['Major Cities', 'point', '#2E7D32']],
   'refugee-camps': [['UNRWA Refugee Camps', 'point', '#7B1FA2']],
   'green-line': [['1949 Armistice (Green Line)', 'dashed', '#2E7D32']],
   'east-jerusalem-boundary': [['East Jerusalem Municipal Boundary', 'dashed', '#6A1B9A']],
@@ -413,6 +432,7 @@ const overlaySymbols: Record<string, [string, string, string][]> = {
 }
 
 const historicalEventsLayer = computed(() => mapLayers.value.find(layer => layer.id === HISTORICAL_EVENTS_LAYER))
+const majorCitiesLayer = computed(() => mapLayers.value.find(layer => layer.id === MAJOR_CITIES_LAYER))
 
 const MARKER_SIZES = {
   city: { w: 12, h: 12 },
@@ -435,6 +455,18 @@ const formatEventDate = (event: TimelineEvent): string => {
     return `${event.start_date} → ${event.end_date}`
   }
   return event.start_date
+}
+
+const updateCityMarkers = () => {
+  const layer = majorCitiesLayer.value
+  const opacity = layer?.visible ? layer.opacity / 100 : 0
+
+  markersRef.cities.forEach(marker => {
+    const el = marker.getElement()
+    if (!el) return
+    el.style.display = opacity > 0 ? '' : 'none'
+    el.style.opacity = String(opacity)
+  })
 }
 
 const updateEventMarkers = () => {
@@ -502,6 +534,7 @@ const updateAllMarkerSizes = () => {
     updateSvg(marker.getElement() as HTMLDivElement, MARKER_SIZES.city)
   })
 
+  updateCityMarkers()
   updateEventMarkers()
 }
 
@@ -899,6 +932,10 @@ const onLayerToggle = (layer: MapLayer) => {
       updateEventMarkers()
       return
     }
+    if (layer.id === MAJOR_CITIES_LAYER) {
+      updateCityMarkers()
+      return
+    }
     if (map) {
       const visibility = layer.visible ? 'visible' : 'none'
       const subLayers = VECTOR_OVERLAY_LAYERS[layer.id]?.map(s => s.id) ?? [layer.id]
@@ -953,6 +990,10 @@ const onOpacityChange = (layer: MapLayer) => {
     mapLayers.value[layerIndex].opacity = layer.opacity
     if (layer.id === HISTORICAL_EVENTS_LAYER) {
       updateEventMarkers()
+      return
+    }
+    if (layer.id === MAJOR_CITIES_LAYER) {
+      updateCityMarkers()
       return
     }
     if (map) {
@@ -1084,6 +1125,7 @@ const addMarkers = () => {
       markersRef.events.set(event.event_id, marker)
     }
   })
+  updateCityMarkers()
   updateEventMarkers()
 }
 
@@ -1598,7 +1640,44 @@ onUnmounted(() => {
 }
 
 .header-content {
+  position: relative;
   padding: 0.75rem 2rem 0.6rem 2rem;
+}
+
+.header-repo-link {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid rgba(196, 164, 74, 0.45);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.55);
+  color: #6b5b4f;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.header-repo-link:hover {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: #c4a44a;
+  color: #2c1810;
+}
+
+@media (max-width: 640px) {
+  .header-repo-link {
+    top: 6px;
+    right: 8px;
+    padding: 5px;
+  }
+
+  .header-repo-link .repo-link-label {
+    display: none;
+  }
 }
 
 .header-title-ar {
