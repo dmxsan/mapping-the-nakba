@@ -258,8 +258,8 @@ const timelineEvents = ref<TimelineEvent[]>(events.map(e => ({
   sources: e.sources
 })))
 
-const selectedEvent = ref<TimelineEvent | null>(null)
-const eventVisibility = ref<boolean | null>(null)
+const selectedEvent = ref<TimelineEvent | null>(timelineEvents.value[0] ?? null)
+const eventVisibility = ref(true)
 const mappedEvent = computed(() => eventVisibility.value ? selectedEvent.value : null)
 const showEventDetails = ref(false)
 const readerExpanded = ref(false)
@@ -404,7 +404,7 @@ const mapLayers = ref<MapLayer[]>([
     name: 'Major Cities',
     year: '1948–Present',
     url: '',
-    visible: true,
+    visible: false,
     opacity: 100
   }
 ])
@@ -887,7 +887,6 @@ const renderMappedEvent = () => {
 
 const onTimelineChange = (event: TimelineEvent) => {
   selectedEvent.value = event
-  eventVisibility.value ??= true
   timelineSliderRef.value?.syncIndex(event.event_id)
   renderMappedEvent()
 }
@@ -1575,8 +1574,7 @@ onMounted(() => {
     await dataReady
 
     map!.resize()
-    if (selectedEvent.value) renderMappedEvent()
-    else if (timelineEvents.value[0]) fitMapToRegions(timelineEvents.value[0].event_id)
+    renderMappedEvent()
   })
 
   map.on('zoomend', () => {
