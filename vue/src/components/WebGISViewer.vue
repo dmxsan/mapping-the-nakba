@@ -1233,6 +1233,8 @@ const configurePalestineLabels = () => {
   }
 }
 
+let mapResizeObserver: ResizeObserver | null = null
+
 onMounted(() => {
   // Load async data
   const dataReady = Promise.all([store.loadVillages(), loadAllRegions()])
@@ -1245,6 +1247,14 @@ onMounted(() => {
     center: props.initialCenter,
     zoom: props.initialZoom
   })
+
+  if (typeof ResizeObserver !== 'undefined') {
+    mapResizeObserver = new ResizeObserver(() => {
+      map?.resize()
+    })
+    mapResizeObserver.observe(mapContainer.value)
+  }
+  requestAnimationFrame(() => map?.resize())
 
   map.addControl(new maplibregl.NavigationControl(), 'top-right')
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
@@ -1500,6 +1510,7 @@ onMounted(() => {
 
     await dataReady
 
+    map!.resize()
     if (selectedEvent.value) renderMappedEvent()
     else if (timelineEvents.value[0]) fitMapToRegions(timelineEvents.value[0].event_id)
   })
@@ -1511,6 +1522,8 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  mapResizeObserver?.disconnect()
+  mapResizeObserver = null
   map?.remove()
 })
 </script>
@@ -1614,6 +1627,7 @@ onUnmounted(() => {
 .webgis-content {
   display: grid;
   grid-template-columns: clamp(270px, 26vw, 320px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   flex: 1;
   min-height: 0;
 }
@@ -1658,6 +1672,8 @@ onUnmounted(() => {
 }
 
 .map-container {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
 }
