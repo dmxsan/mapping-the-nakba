@@ -8,7 +8,7 @@ export const events: HistoricalEvent[] = [
     dateType: 'period',
     startDate: '1947-11-29',
     endDate: '1949-07-20',
-    description: 'Palestinians were expelled or fled across Mandatory Palestine. Al-Aref estimated about 13,000 Palestinian deaths, and PCBS reported 15,000. The timeline spans the UN partition vote to the last 1949 armistice. The Deir Yassin massacre took place on April 9, 1948.',
+    description: 'During the 1948 war, Zionist forces and later Israeli forces expelled Palestinians from many communities across Mandatory Palestine. Others fled the fighting or fear of attack. Al-Aref estimated about 13,000 Palestinian deaths, and the Palestinian Central Bureau of Statistics reported 15,000. The timeline runs from the UN partition vote to the last 1949 armistice and includes the Deir Yassin massacre on April 9, 1948.',
     coordinates: [31.65, 34.95],
     casualties: '13,000–15,000 Palestinian deaths (published estimates)',
     refugeesCreated: '700,000–800,000 refugees',
@@ -116,12 +116,12 @@ export const events: HistoricalEvent[] = [
   },
   {
     id: 'separation-wall-2002',
-    title: 'West Bank Separation Wall',
+    title: 'Israel’s Separation Wall in the Occupied West Bank',
     titleAr: 'جدار الفصل العنصري',
     dateType: 'period',
     startDate: '2002-06-16',
     endDate: 'present',
-    description: 'The first phase began in June 2002. OCHA reported in April 2026 that 64% of the planned 712 km route was built and 85% of the route lay within the West Bank. The ICJ’s 2004 advisory opinion found construction in occupied territory and its associated regime contrary to international law.',
+    description: 'Israel began building the separation wall in June 2002. OCHA reported in April 2026 that 64% of the planned 712 km route had been built and that 85% of the planned route lay inside the occupied West Bank. In 2004, the ICJ found that Israel’s construction of the wall in occupied Palestinian territory, including in and around East Jerusalem, and the rules governing it violated international law.',
     coordinates: [32.192, 34.985],
     location: 'West Bank & East Jerusalem',
     sources: [
@@ -133,12 +133,12 @@ export const events: HistoricalEvent[] = [
   },
   {
     id: 'gaza-disengagement-2005',
-    title: 'Gaza Disengagement',
+    title: 'Israeli Withdrawal from Gaza and Four Northern West Bank Settlements',
     titleAr: 'خطة فك الارتباط عن غزة',
     dateType: 'period',
     startDate: '2005-08-15',
     endDate: '2005-09-20',
-    description: 'Israel evacuated 21 Gaza settlements and four northern West Bank settlements, relocating about 8,500 settlers. Military withdrawal from Gaza ended September 12 and from the West Bank sites September 20. The ICJ later found that Israel continued exercising key authority over Gaza’s land, sea and air borders.',
+    description: 'In 2005, Israel removed about 8,500 settlers from 21 settlements in Gaza and four in the northern West Bank. Israeli troops completed their withdrawal from Gaza on September 12 and from the four West Bank sites on September 20. The ICJ later found that Israel continued to exercise key authority over Gaza’s land, sea and air borders.',
     coordinates: [31.35, 34.30], // Khan Younis
     casualties: undefined,
     refugeesCreated: undefined,
