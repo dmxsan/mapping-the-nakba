@@ -35,7 +35,7 @@ export const events: HistoricalEvent[] = [
     sources: [
       { name: 'UN SCR 242 (1967)', url: 'https://digitallibrary.un.org/record/90717' },
       { name: 'UN SCR 338 (1973, reaffirming SCR 242)', url: 'https://digitallibrary.un.org/record/93466' },
-      { name: 'UN OCHA OPT', url: 'https://www.ochaopt.org/' }
+      { name: 'UN OCHA OPT — 50 Years of Occupation: Facts & Figures', url: 'https://www.ochaopt.org/content/humanitarian-facts-and-figures' }
     ]
   },
   {
@@ -51,7 +51,7 @@ export const events: HistoricalEvent[] = [
     location: 'Gaza Strip, West Bank & East Jerusalem',
     sources: [
       { name: "B'Tselem — First Intifada Statistics", url: 'https://www.btselem.org/statistics/first_intifada_tables' },
-      { name: 'PASSIA', url: 'https://www.passia.org/' }
+      { name: 'UN SCR 605 (1987, Protection of Palestinian Civilians)', url: 'https://digitallibrary.un.org/record/151623' }
     ]
   },
   {
@@ -65,8 +65,7 @@ export const events: HistoricalEvent[] = [
     location: 'Washington, DC, Gaza, Jericho & Ramallah',
     sources: [
       { name: 'Oslo I Accord (A/48/486-S/26560)', url: 'https://digitallibrary.un.org/record/174951' },
-      { name: 'PLO–Israel Mutual Recognition Letters', url: 'https://www.un.org/unispal/document/auto-insert-183553/' },
-      { name: 'PASSIA', url: 'https://www.passia.org/' }
+      { name: 'PLO–Israel Mutual Recognition Letters', url: 'https://www.un.org/unispal/en/document/auto-insert-183553' }
     ]
   },
   {
@@ -79,8 +78,9 @@ export const events: HistoricalEvent[] = [
     coordinates: [31.98, 35.28],
     location: 'West Bank (Areas A, B & C) & Gaza Strip',
     sources: [
+      { name: 'Oslo II Interim Agreement (UNISPAL, 1995)', url: 'https://www.un.org/unispal/en/document/auto-insert-185434' },
       { name: "B'Tselem — Area C", url: 'https://www.btselem.org/topic/area_c' },
-      { name: 'UN OCHA OPT', url: 'https://www.ochaopt.org/' }
+      { name: 'UN OCHA OPT — Area C', url: 'https://www.ochaopt.org/content/area-c' }
     ]
   },
   {
@@ -95,9 +95,9 @@ export const events: HistoricalEvent[] = [
     casualties: '~4,200–4,430 killed (~3,200+ Palestinians)',
     location: 'West Bank & Gaza Strip',
     sources: [
-      { name: "B'Tselem Statistics", url: 'https://www.btselem.org/statistics' },
+      { name: "B'Tselem — Fatalities Statistics Portal", url: 'https://www.btselem.org/statistics' },
       { name: 'UN OCHA Fatalities Since 2000 (2007 Report)', url: 'https://www.ochaopt.org/content/israeli-palestinian-fatalities-2000-key-trends-august-2007' },
-      { name: 'Human Rights Watch', url: 'https://www.hrw.org/middle-east/north-africa/israel/palestine' }
+      { name: 'Human Rights Watch — Israel/Palestine Portal', url: 'https://www.hrw.org/middle-east/north-africa/israel/palestine' }
     ]
   },
   {
@@ -129,9 +129,9 @@ export const events: HistoricalEvent[] = [
     villagesDestroyed: undefined,
     location: 'Gaza Strip & Northern West Bank',
     sources: [
-      { name: "B'Tselem — Gaza Strip", url: 'https://www.btselem.org/topic/gaza_strip' },
+      { name: "B'Tselem — Gaza Strip Legal Status Portal", url: 'https://www.btselem.org/topic/gaza_strip' },
       { name: 'Israeli Gov Disengagement Plan', url: 'https://www.gov.il/en/pages/disengagement-plan' },
-      { name: 'UN OCHA OPT', url: 'https://www.ochaopt.org/' }
+      { name: 'UN OCHA OPT — Gaza Disengagement SitRep No. 3 (2005)', url: 'https://www.ochaopt.org/content/gaza-disengagement-no-3' }
     ]
   },
   {
@@ -251,11 +251,11 @@ export const events: HistoricalEvent[] = [
     refugeesCreated: 'Up to 1.9M displaced (~1.6M Dec 2026)',
     location: 'Gaza Strip (with parallel West Bank escalation)',
     sources: [
-      { name: 'UN OCHA OPT — October 2023 Crisis', url: 'https://www.ochaopt.org/crisis' },
-      { name: 'Palestinian Ministry of Health', url: 'https://www.moh.gov.ps/en/' },
+      { name: 'UN OCHA OPT — Gaza Crisis Portal', url: 'https://www.ochaopt.org/crisis' },
+      { name: 'UN OCHA OPT — Gaza Reported Impact Snapshot (PDF)', url: 'https://www.ochaopt.org/sites/default/files/Gaza_Reported_Impact_Snapshot_28_October_2026.pdf' },
       { name: 'ICJ South Africa v. Israel (Case 192)', url: 'https://www.icj-cij.org/case/192' },
-      { name: 'ICC Palestine Investigation', url: 'https://www.icc-cpi.int/palestine' },
-      { name: 'UNRWA Situation Reports', url: 'https://www.unrwa.org/situation-reports-gaza-and-west-bank' },
+      { name: 'ICC — Situation in the State of Palestine', url: 'https://www.icc-cpi.int/palestine' },
+      { name: 'UNRWA — Situation Reports (Gaza & West Bank)', url: 'https://www.unrwa.org/situation-reports-gaza-and-west-bank' },
       { name: 'Amnesty International — Gaza Genocide Report (2024)', url: 'https://www.amnesty.org/en/documents/mde15/8668/2024/en/' }
     ]
   },
@@ -273,8 +273,8 @@ export const events: HistoricalEvent[] = [
     location: 'Northern West Bank (Jenin, Tulkarm, Nur Shams & Tubas)',
     sources: [
       { name: 'UN OCHA OPT — West Bank Situation Update #281', url: 'https://www.ochaopt.org/content/humanitarian-situation-update-281-west-bank' },
-      { name: "B'Tselem — West Bank", url: 'https://www.btselem.org/topic/west_bank' },
-      { name: 'Human Rights Watch — Israel/Palestine', url: 'https://www.hrw.org/middle-east/north-africa/israel/palestine' }
+      { name: 'Human Rights Watch — Northern West Bank Forced Displacement (2025)', url: 'https://www.hrw.org/report/2025/11/20/all-my-dreams-have-been-erased/israels-forced-displacement-of-palestinians-in-the' },
+      { name: "B'Tselem — West Bank Topic Portal", url: 'https://www.btselem.org/topic/west_bank' }
     ]
   },
   {
