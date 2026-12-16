@@ -26,9 +26,10 @@
         </div>
 
         <div v-show="expandedLayerId === layer.id" :id="`layer-options-${layer.id}`" class="layer-controls">
-          <p v-if="!layer.years || getSourceName(layer)" class="layer-meta">
+          <p v-if="!layer.years || layerSources[layer.id]" class="layer-meta">
             <span v-if="!layer.years">{{ layer.year }}</span>
-            <span v-if="!layer.years && getSourceName(layer)"> · </span>{{ getSourceName(layer) }}
+            <span v-if="!layer.years && layerSources[layer.id]"> · </span>
+            <a v-if="layerSources[layer.id]" :href="layerSources[layer.id]?.url" target="_blank" rel="noopener">{{ layerSources[layer.id]?.name }}</a>
           </p>
           <label v-if="layer.years" class="layer-setting">
             <span>Map year</span>
@@ -57,8 +58,8 @@
         <li><a href="https://palopenmaps.org" target="_blank" rel="noopener">Palestine Open Maps</a></li>
         <li><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap Positron</a></li>
         <li><a href="https://www.esri.com" target="_blank" rel="noopener">Esri World Imagery</a></li>
-        <li><a href="https://www.ochaopt.org/sites/default/files/ocha_opt_restricted_areas_in_west_bank_oslo_june_2010.pdf#page=1" target="_blank" rel="noopener">OCHA reference map (Oslo, Jerusalem &amp; barrier)</a></li>
-        <li><a href="https://github.com/dmxsan/mapping-the-nakba/blob/main/docs/event-evidence.md#how-to-read-the-boundaries" target="_blank" rel="noopener">Boundary and map pin evidence</a></li>
+        <li><a :href="ochaReference.url" target="_blank" rel="noopener">OCHA reference map (Oslo, Jerusalem &amp; barrier)</a></li>
+        <li><a :href="boundaryEvidenceUrl" target="_blank" rel="noopener">Boundary and map pin evidence</a></li>
       </ul>
     </details>
   </div>
@@ -109,15 +110,20 @@ const visibleLayers = computed(() => {
   return props.layers.filter(l => l.visible).length
 })
 
-const getSourceName = (layer: MapLayer): string => {
-  if (layer.id.includes('pom')) return 'POM'
-  if (layer.id.includes('openfreemap')) return 'OpenFreeMap'
-  if (layer.id.includes('esri')) return 'Esri'
-  if (layer.id === 'oslo-areas' || layer.id === 'separation-wall' || layer.id === 'east-jerusalem-boundary') return 'OCHA reference map'
-  if (layer.id === 'green-line') return '1949 Armistice'
-  if (layer.id === 'un-partition-1947') return 'UN Res. 181'
-  if (layer.id === 'refugee-camps') return 'POM / UNRWA'
-  return ''
+const ochaReference = {
+  name: 'OCHA reference map',
+  url: 'https://www.ochaopt.org/sites/default/files/ocha_opt_restricted_areas_in_west_bank_oslo_june_2010.pdf#page=1'
+}
+const boundaryEvidenceUrl = 'https://github.com/dmxsan/mapping-the-nakba/blob/main/docs/event-evidence.md#how-to-read-the-boundaries'
+const layerSources: Partial<Record<string, { name: string; url: string }>> = {
+  'pom-historical': { name: 'POM', url: 'https://palopenmaps.org' },
+  'esri-satellite': { name: 'Esri', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer' },
+  'oslo-areas': ochaReference,
+  'east-jerusalem-boundary': ochaReference,
+  'separation-wall': ochaReference,
+  'green-line': { name: '1949 Armistice', url: 'https://treaties.un.org/Pages/showDetails.aspx?clang=_en&objid=080000028015c471' },
+  'un-partition-1947': { name: 'UN Res. 181', url: 'https://www.un.org/unispal/en/document/auto-insert-185393' },
+  'refugee-camps': { name: 'POM / UNRWA', url: boundaryEvidenceUrl }
 }
 
 const toggleLayer = (layer: MapLayer) => {
@@ -346,6 +352,7 @@ const resetLayers = () => {
   padding-left: 16px;
 }
 
+.layer-meta a,
 .source-info a {
   color: #1565c0;
   text-decoration: underline;
