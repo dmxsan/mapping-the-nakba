@@ -72,3 +72,19 @@ Deployed on [Vercel](https://mapping-the-nakba.vercel.app). Configuration in `vu
 ## License
 
 MIT
+
+## Read a timeline event
+
+Advance the timeline and open the selected event. Check that its title, description and source link match the reader view. Repeat with regional data requests returning HTTP 503.
+
+Use Node.js 22.22.1 or later and npm 10.8.2 or later in a disposable checkout. Run from the repository root.
+
+```sh
+cd vue
+npm ci
+npx playwright install chromium --only-shell
+npm run build
+npx playwright test tests/workflow.spec.mjs
+```
+
+Playwright uses local files in a fresh Chromium context and blocks external requests. A failure identifies the action or assertion in the terminal. Inspect the page snapshot in `test-results/` when available. Count skipped tests separately.

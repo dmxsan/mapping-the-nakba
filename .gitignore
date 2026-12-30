@@ -23,3 +23,5 @@ plans/
 
 # chat history exports
 *chat-history.md
+
+/vue/test-results/
