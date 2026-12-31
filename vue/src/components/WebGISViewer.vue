@@ -869,7 +869,8 @@ const fitMapToRegions = (eventId: string) => {
 
   map.fitBounds([[minLng, minLat], [maxLng, maxLat]], {
     padding: getMapPadding(),
-    duration: 1500
+    duration: 1500,
+    essential: true
   })
 }
 
