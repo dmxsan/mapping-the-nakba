@@ -2,7 +2,7 @@
 
 A web-based interactive map documenting the ongoing Nakba through a cartographic archive of dispossession, occupation, and erasure from 1947 to the present.
 
-- **Live Map**: [mapping-the-nakba.vercel.app](https://mapping-the-nakba.vercel.app)
+- **Live Map**: [palestine.dmxsan.dev](https://palestine.dmxsan.dev)
 - **Project Write-up**: [dmxsan.dev/projects/mapping-the-nakba](https://dmxsan.dev/projects/mapping-the-nakba/)
 
 ## Features
@@ -67,7 +67,7 @@ Output goes to `vue/dist/`.
 
 ## Deploy
 
-Deployed on [Vercel](https://mapping-the-nakba.vercel.app). Configuration in `vue/vercel.json`.
+Deployed on [Vercel](https://palestine.dmxsan.dev). Configuration in `vue/vercel.json`.
 
 ## License
 
