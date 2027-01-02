@@ -54,6 +54,7 @@
           </template>
         </TimelineSlider>
         <LayerControl
+          v-if="!webglUnavailable"
           :layers="mapLayers" 
           @toggle="onLayerToggle"
           @opacity="onOpacityChange"
@@ -65,11 +66,19 @@
       <main class="webgis-workspace" :class="{ 'show-event-details': showEventDetails }">
         <div id="map-view" class="webgis-map-area">
           <div
+            v-if="!webglUnavailable"
             ref="mapContainer"
             class="map-container"
             role="application"
             aria-label="Interactive map of Palestine"
           ></div>
+
+          <RegionalMap v-else
+            :regions="regionFeatures"
+            :highlighted="mappedEvent ? EVENT_REGIONS[mappedEvent.event_id] : []"
+            :point="mappedEvent?.coordinates"
+            :sites="selectedSites"
+          />
 
           <details class="legend" open>
             <summary><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2" /><path d="m2 13 3-2 3 2m4-7h9m-9 6h9m-9 6h9" /><rect x="3" y="16" width="4" height="4" rx=".5" /></svg>Legend</summary>
@@ -164,6 +173,7 @@ import { computed, nextTick, ref, onMounted, onUnmounted } from 'vue'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import TimelineSlider from './TimelineSlider.vue'
+import RegionalMap from './RegionalMap.vue'
 import LayerControl from './LayerControl.vue'
 import { cities } from '@/data/cities'
 import { events } from '@/data/events'
@@ -238,6 +248,7 @@ async function loadAllRegions() {
   }
 }
 
+const webglUnavailable = ref(false)
 const mapContainer = ref<HTMLDivElement | null>(null)
 const timelineSliderRef = ref<InstanceType<typeof TimelineSlider>>()
 let map: maplibregl.Map | null = null
@@ -869,7 +880,8 @@ const fitMapToRegions = (eventId: string) => {
 
   map.fitBounds([[minLng, minLat], [maxLng, maxLat]], {
     padding: getMapPadding(),
-    duration: 1500
+    duration: 1500,
+    essential: true
   })
 }
 
@@ -1301,12 +1313,18 @@ onMounted(() => {
   
   if (!mapContainer.value) return
 
-  map = new maplibregl.Map({
-    container: mapContainer.value,
-    style: 'https://tiles.openfreemap.org/styles/positron',
-    center: props.initialCenter,
-    zoom: props.initialZoom
-  })
+  try {
+    map = new maplibregl.Map({
+      container: mapContainer.value,
+      style: 'https://tiles.openfreemap.org/styles/positron',
+      center: props.initialCenter,
+      zoom: props.initialZoom
+    })
+  } catch (error) {
+    if (!(error instanceof Error) || !error.message.includes('Failed to initialize WebGL')) throw error
+    webglUnavailable.value = true
+    return
+  }
 
   if (typeof ResizeObserver !== 'undefined') {
     mapResizeObserver = new ResizeObserver(() => {

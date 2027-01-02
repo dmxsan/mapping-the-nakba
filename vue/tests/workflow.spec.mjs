@@ -27,3 +27,43 @@ for (const missing of [false, true]) {
     await expect(page.locator('.source-link').first()).toHaveAttribute('href', /^https?:\/\//)
   })
 }
+
+test('timeline camera retains its flight when the browser reports reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.route('**/styles/positron', route => route.fulfill({
+    json: { version: 8, sources: {}, layers: [], glyphs: 'https://app.test/fonts/{fontstack}/{range}.pbf' }
+  }))
+  await page.goto('https://app.test/')
+  await page.locator('.region-label').first().waitFor()
+  const next = page.getByLabel('Next event', { exact: true })
+  await next.click() // Nakba to Six-Day War
+
+  const positions = await page.locator('.region-label').first().evaluate(async label => {
+    const samples = new Set()
+    const start = performance.now()
+    while (performance.now() - start < 1500) {
+      const { x, y } = label.getBoundingClientRect()
+      samples.add([Math.round(x), Math.round(y)].join(','))
+      await new Promise(requestAnimationFrame)
+    }
+    return samples.size
+  })
+  expect(positions).toBeGreaterThan(3)
+})
+
+test('show regional outlines and follow the timeline without WebGL', async ({ page }) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type.startsWith('webgl') ? null : getContext.call(this, type, ...args)
+    }
+  })
+  await page.goto('https://app.test/')
+  const map = page.getByRole('img', { name: 'Regional map of Palestine' })
+  await expect(map.locator('path')).toHaveCount(2)
+  const point = map.locator('circle').last()
+  const initial = await point.getAttribute('cx')
+  await page.getByLabel('Next event', { exact: true }).click()
+  await expect(map.locator('path')).toHaveCount(3)
+  await expect(point).not.toHaveAttribute('cx', initial)
+})
